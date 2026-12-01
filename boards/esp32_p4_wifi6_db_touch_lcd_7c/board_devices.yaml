@@ -6,8 +6,6 @@ devices:
     version: default
     config:
       dac_enabled: true
-      dac_cfg:
-        ref_enable: true
     peripherals:
       - pa_name: gpio_pa_control
         gain: 6
@@ -23,11 +21,9 @@ devices:
     version: default
     config:
       adc_enabled: true
-      dac_cfg:
-        ref_enable: true
       adc_cfg:
-        # TDM capture slots: MIC1, DAC reference, MIC2, unused.
-        label: [FL, RE, FR, NA]
+        # The board exposes two microphone channels, with no echo-reference input.
+        label: [FL, FR]
     peripherals:
       - i2s_name: i2s_audio_in
       - i2c_name: i2c_master
