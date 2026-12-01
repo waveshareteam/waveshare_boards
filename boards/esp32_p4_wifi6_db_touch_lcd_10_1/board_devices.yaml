@@ -9,8 +9,6 @@ devices:
     config:
       adc_enabled: false
       dac_enabled: true
-      dac_cfg:
-        ref_enable: true
       sys_cfg:
         is_master: false
         no_mclk: true
@@ -33,11 +31,9 @@ devices:
       sys_cfg:
         is_master: false
         no_mclk: true
-      dac_cfg:
-        ref_enable: true
       adc_cfg:
-        # TDM capture slots: MIC1, DAC reference, MIC2, unused.
-        label: [FL, RE, FR, NA]
+        # codec_dev 2.0 label order is LSB to MSB: MIC1 (left), MIC2 (right).
+        label: [FL, FR]
     peripherals:
       - i2s_name: i2s_audio_in
       - *es8389_i2c_master

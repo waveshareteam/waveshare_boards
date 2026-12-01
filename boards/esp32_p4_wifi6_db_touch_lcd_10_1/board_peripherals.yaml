@@ -44,7 +44,7 @@ peripherals:
     type: i2s
     format: "std-out"
     role: master
-    config:
+    config: &i2s_config
       port: 0
       sample_rate_hz: 48000
       clk_src: "I2S_CLK_SRC_DEFAULT"
@@ -60,27 +60,14 @@ peripherals:
         dout: 9
         din: 11
 
+  # RX shares I2S0 with TX, so the ESP must stay I2S master here: it drives
+  # BCLK/WS/MCLK and the ES8389 is the slave (is_master: false). With
+  # `role: slave` nothing generates the clocks and i2s_channel_read() times out.
   - name: i2s_audio_in
     type: i2s
-    format: tdm-in
+    format: "std-in"
     role: master
-    config:
-      # Share the playback controller so TX and RX use the same BCLK and WS.
-      port: 0
-      sample_rate_hz: 48000
-      clk_src: "I2S_CLK_SRC_DEFAULT"
-      mclk_multiple: 256
-      data_bit_width: 16
-      slot_mode: "I2S_SLOT_MODE_STEREO"
-      ws_width: 32
-      total_slot: 4
-      slot_mask: I2S_TDM_SLOT0 | I2S_TDM_SLOT1 | I2S_TDM_SLOT2 | I2S_TDM_SLOT3
-      pins:
-        mclk: 13
-        bclk: 12
-        ws: 10
-        dout: 9
-        din: 11
+    config: *i2s_config
 
   - name: gpio_pa_control
     type: gpio
