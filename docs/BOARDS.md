@@ -142,6 +142,32 @@ These are product-side references, not new validation results for this pack.
 CI builds this profile on IDF v6.1 only, where S31 is a preview target;
 see [CI coverage](CI.md#esp32-s31-coverage-gap).
 
+## LR1121 ePaper 2.13 definition scope
+
+`esp32_s3_lr1121_epaper_2_13` defines ESP32-S3 with an SSD16xx-compatible
+2.13-inch monochrome panel (122 × 250 visible pixels, 128 × 250 RAM), LR1121,
+PCF85063A RTC, AXP2602 battery gauge, WS2812 status LED and GPIO power control.
+The GPIO assignments match the product's [official pin definitions](https://github.com/waveshareteam/ESP32-S3-LR1121-ePaper-2.13/blob/43f490e8567c0b8a20e9fab52ddd1bc668d53a87/examples/arduino/libraries/board_config/src/WaveshareBoard.h#L23-L47).
+Panel dimensions follow its [display configuration](https://github.com/waveshareteam/ESP32-S3-LR1121-ePaper-2.13/blob/43f490e8567c0b8a20e9fab52ddd1bc668d53a87/examples/arduino/libraries/board_config/src/WaveshareConfig.h#L3-L4).
+The [schematic](https://github.com/waveshareteam/ESP32-S3-LR1121-ePaper-2.13/blob/43f490e8567c0b8a20e9fab52ddd1bc668d53a87/hardware/schematic/ESP32-S3-LR1121-ePaper-2.13-Schematics.pdf)
+is available for hardware-revision verification; no physical-board test was performed for this import.
+
+I2C uses SDA 13/SCL 14; RTC and battery-gauge addresses are `0x51` and `0x62`.
+The display and radio share SPI2 (SCLK 40, MOSI 45, MISO 46), with separate
+CS pins 18 and 42 and configured speeds of 10 MHz and 8 MHz. Display BUSY/reset/DC
+are GPIO8/9/17; radio DIO1/reset/BUSY are GPIO6/39/41. RTC IRQ is GPIO7,
+WS2812 is GPIO21, and BOOT is GPIO0.
+
+`status_led` and the four custom devices retain `init_skip: true`.
+Applications must explicitly initialize the LED and provide/register custom-device
+initialization and deinitialization adapters and their driver dependencies.
+This pack alone does not implement display refresh, RTC/battery reads or radio communication.
+`epaper_power_ctrl` does not skip initialization and drives GPIO38 high by default;
+this follows the [official shared-power implementation](https://github.com/waveshareteam/ESP32-S3-LR1121-ePaper-2.13/blob/43f490e8567c0b8a20e9fab52ddd1bc668d53a87/examples/arduino/libraries/board_config/src/WaveshareBoard.cpp#L20-L24), so applications must account for other
+loads when powering down the display. No SD card or button device is declared.
+The 10 mΩ battery sense-resistor and 1 mA idle-current threshold are configuration
+values requiring confirmation against the installed hardware and driver.
+
 ## LR1121 ePaper 2.9 definition scope
 
 `esp32_s3_lr1121_epaper_2_9` imports the three YAML files from the product's

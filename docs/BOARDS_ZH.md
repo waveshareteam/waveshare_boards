@@ -124,6 +124,27 @@ Component Manager `3.1.2` 和 codec `2.0.0-beta5`。
 这些是产品工程的参考版本，不代表本组件包已完成同样验证。
 CI 只在 IDF v6.1 上编译此配置，S31 在该版本中属于预览目标，详见 [CI 覆盖](CI_ZH.md#esp32-s31-覆盖缺口)。
 
+## LR1121 ePaper 2.13 定义范围
+
+`esp32_s3_lr1121_epaper_2_13` 定义 ESP32-S3、兼容 SSD16xx 的 2.13 英寸单色电子纸
+（可见区域 122 × 250，显存 128 × 250）、LR1121、PCF85063A RTC、AXP2602 电量计、
+WS2812 状态灯和 GPIO 电源控制。GPIO 分配与产品的[官方引脚定义](https://github.com/waveshareteam/ESP32-S3-LR1121-ePaper-2.13/blob/43f490e8567c0b8a20e9fab52ddd1bc668d53a87/examples/arduino/libraries/board_config/src/WaveshareBoard.h#L23-L47)一致，
+面板尺寸来自[显示配置](https://github.com/waveshareteam/ESP32-S3-LR1121-ePaper-2.13/blob/43f490e8567c0b8a20e9fab52ddd1bc668d53a87/examples/arduino/libraries/board_config/src/WaveshareConfig.h#L3-L4)。
+[原理图](https://github.com/waveshareteam/ESP32-S3-LR1121-ePaper-2.13/blob/43f490e8567c0b8a20e9fab52ddd1bc668d53a87/hardware/schematic/ESP32-S3-LR1121-ePaper-2.13-Schematics.pdf)
+可用于核对具体硬件版本；本次导入未进行实机测试。
+
+I2C 使用 SDA 13/SCL 14，RTC 和电量计地址分别为 `0x51`、`0x62`。
+显示与无线共用 SPI2（SCLK 40、MOSI 45、MISO 46），片选分别为 GPIO18、42，
+配置速率分别为 10 MHz、8 MHz。显示 BUSY/复位/DC 为 GPIO8/9/17，
+无线 DIO1/复位/BUSY 为 GPIO6/39/41。RTC 中断为 GPIO7，WS2812 为 GPIO21，BOOT 为 GPIO0。
+
+`status_led` 和四个自定义设备保留 `init_skip: true`。
+应用需显式初始化状态灯，并提供、注册自定义设备的初始化/反初始化适配代码及驱动依赖。
+仅使用本组件包不会实现显示刷新、RTC/电量读取或无线通信。
+`epaper_power_ctrl` 不跳过初始化，GPIO38 默认输出高电平；其行为与[官方共用电源实现](https://github.com/waveshareteam/ESP32-S3-LR1121-ePaper-2.13/blob/43f490e8567c0b8a20e9fab52ddd1bc668d53a87/examples/arduino/libraries/board_config/src/WaveshareBoard.cpp#L20-L24)一致，
+关闭显示电源时需考虑其他负载。未声明 SD 卡或按键设备。
+10 mΩ 电池采样电阻和 1 mA 空闲电流阈值为配置值，仍需结合实装硬件和驱动确认。
+
 ## LR1121 ePaper 2.9 定义范围
 
 `esp32_s3_lr1121_epaper_2_9` 导入产品原有示例板卡配置中的三份 YAML。

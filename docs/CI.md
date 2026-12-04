@@ -14,9 +14,9 @@ per run from the registry using the root manifest: the oldest and newest stable
 published versions satisfying the range are tested, with duplicates removed.
 Registry lookup failures fail the job. Each matrix entry records an exact version.
 
-The Board Manager floor is **0.7.5**. The full matrix covers 24 board profiles: one ESP32-C5, one ESP32-C6, seven ESP32-S3,
+The Board Manager floor is **0.7.5**. The full matrix covers 25 board profiles: one ESP32-C5, one ESP32-C6, eight ESP32-S3,
 14 ESP32-P4, and one ESP32-S31. The C5, C6, S3, and P4 profiles build on both IDF lines.
-The S31 profile builds on v6.1 only, giving 47 builds per resolved Board Manager version.
+The S31 profile builds on v6.1 only, giving 49 builds per resolved Board Manager version.
 Keep the floor until a deliberate compatibility change is tested. Unsupported catalog profiles or generation failures fail CI; they are
 not counted as successful builds.
 
