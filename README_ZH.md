@@ -76,6 +76,11 @@
       <p><strong>ESP32-S3-LR1121-OLED-1.54-XF</strong></p>
       <a href="boards/esp32_s3_lr1121_oled_1_54_xf/">板卡定义</a> · <a href="https://docs.waveshare.com/ESP32-S3-LR1121-OLED-1.54">产品文档</a>
     </td>
+    <td align="center" valign="middle" width="150"><a href="https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.32"><img src="https://docs.waveshare.com/assets/images/ESP32-S3-Touch-AMOLED-1.32-DocHeader-03f37c94ddd3bfc17da3f047e69ab8e9.webp" alt="ESP32-S3-Touch-AMOLED-1.32 开发板产品图" width="140"></a></td>
+    <td valign="middle" width="350">
+      <p><strong>ESP32-S3-Touch-AMOLED-1.32</strong></p>
+      <a href="boards/esp32_s3_touch_amoled_1_32/">板卡定义</a> · <a href="https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.32">产品文档</a>
+    </td>
   </tr>
 </table>
 
@@ -198,6 +203,7 @@
 | [`esp32_s3_lr1121_epaper_2_13`](boards/esp32_s3_lr1121_epaper_2_13/) | ESP32-S3 | `status_led`, `epaper_power_ctrl`, `epaper_ssd16xx`, `rtc_pcf85063a`, `bat_axp2602`, `radio_lr1121` | `i2c_master`, `spi_shared`, `gpio_boot`, `gpio_epaper_power` |
 | [`esp32_s3_lr1121_epaper_2_9`](boards/esp32_s3_lr1121_epaper_2_9/) | ESP32-S3 | `status_led`, `epaper_power_ctrl`, `epaper_ssd16xx`, `rtc_pcf85063a`, `bat_axp2602`, `radio_lr1121` | `i2c_master`, `spi_shared`, `gpio_boot`, `gpio_epaper_power` |
 | [`esp32_s3_lr1121_oled_1_54_xf`](boards/esp32_s3_lr1121_oled_1_54_xf/) | ESP32-S3 | `button_boot`, `button_power`, `button_menu`, `button_ptt`, `button_rtc_irq`, `radio`, `oled`, `rtc`, `battery`, `audio`, `sdcard` | `i2c_main`, `spi_radio`, `gpio_boot`, `gpio_power`, `gpio_menu`, `gpio_ptt`, `gpio_rtc_irq`, `gpio_amplifier`, `gpio_radio_cs`, `gpio_radio_irq`, `gpio_radio_reset`, `gpio_radio_busy`, `i2s_speaker`, `i2s_microphone` |
+| [`esp32_s3_touch_amoled_1_32`](boards/esp32_s3_touch_amoled_1_32/) | ESP32-S3 | `battery_power_ctrl`, `audio_dac`, `audio_adc`, `display_lcd`, `lcd_touch`, `button_boot`, `button_power` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_bat_en`, `gpio_boot`, `gpio_power`, `adc_battery`, `spi_display` |
 | [`esp32_s3_touch_amoled_1_75c`](boards/esp32_s3_touch_amoled_1_75c/) | ESP32-S3 | `axp2101_power_manager`, `audio_dac`, `audio_adc`, `display_lcd`, `lcd_touch` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `spi_display` |
 | [`esp32_s3_touch_amoled_1_8`](boards/esp32_s3_touch_amoled_1_8/) | ESP32-S3 | `gpio_expander`, `axp2101_power_manager`, `audio_dac`, `audio_adc`, `display_lcd`, `lcd_touch`, `fs_sdcard` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `spi_display` |
 | [`esp32_s3_touch_amoled_2_06`](boards/esp32_s3_touch_amoled_2_06/) | ESP32-S3 | `display_lcd`, `lcd_touch` | `i2c_master`, `spi_display` |

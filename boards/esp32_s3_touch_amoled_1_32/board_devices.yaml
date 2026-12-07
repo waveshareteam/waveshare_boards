@@ -1,0 +1,134 @@
+# Devices Configuration
+devices:
+  # Holds the battery on after Key1 is released
+  - name: battery_power_ctrl
+    type: power_ctrl
+    sub_type: gpio
+    version: 1.0.0
+    peripherals:
+      - name: gpio_bat_en
+        active_level: 1
+
+  - name: audio_dac
+    chip: es8311  # Codec chip (ES8311)
+    type: audio_codec
+    version: default
+    config:
+      adc_enabled: false
+      # DAC Configuration (for audio output)
+      dac_enabled: true
+      dac_max_channel: 1     # ES8311 support 1 DAC channel (default right channel, REG:0x09 - SDP_IN_SEL)
+      dac_channel_mask: "1"  # Enable left channel
+      mclk_enabled: true
+
+    peripherals:
+      - name: gpio_pa_control
+        gain: 6
+        active_level: 1
+
+      # I2S interface for audio output
+      - name: i2s_audio_out
+
+      # I2C interface for codec control; CE is held low by R19, so the 7-bit address is 0x18
+      - name: i2c_master
+        address: 0x30
+        frequency: 400000
+
+  - name: audio_adc
+    chip: es8311  # Codec chip (ES8311)
+    type: audio_codec
+    version: default
+    config:
+      # ADC Configuration (for audio input from MIC1)
+      adc_enabled: true
+      adc_max_channel: 2            # ES8311 support 1 ADC channel and 1 DAC echo channel, default:ADCL + DACR, refer 8311 datasheet REG44 `ADCDAT_SEL`
+      adc_channel_mask: "11"        # Enable both left and right channels
+      adc_channel_labels: [RE, FC]  # DAC reference and ADC microphone
+      mclk_enabled: true
+
+    peripherals:
+      # I2S interface for audio input
+      - name: i2s_audio_in
+
+      # I2C interface for codec control
+      - name: i2c_master
+        address: 0x30
+        frequency: 400000
+
+  # LCD Display Configuration
+  - name: display_lcd
+    chip: co5300
+    type: display_lcd
+    sub_type: spi
+    version: default
+    dependencies:
+      espressif/esp_lcd_co5300: "^2"
+    config:
+      x_max: 466
+      y_max: 466
+      # MADCTL 0xC0, as the product examples set it: the picture upright as in the product photos
+      mirror_x: true
+      mirror_y: true
+      need_reset: false
+      # esp_lcd_panel_io_spi_config_t fields
+      io_spi_config:
+        cs_gpio_num: 10                   # LCD_CS
+        pclk_hz: 40000000
+        spi_mode: 0                       # Traditional SPI mode (0~3)
+        lcd_cmd_bits: 32                  # Bit-width of LCD command
+        flags:
+          quad_mode: true                 # Quad mode (4 data lines)
+
+      lcd_panel_config:
+        reset_gpio_num: 8
+        vendor_config: NULL
+
+    peripherals:
+    - name: spi_display                  # SPI peripheral for LCD communication
+
+  # Touch Panel Configuration: CST820, driven by the CST816S driver
+  - name: lcd_touch
+    chip: cst816s
+    type: lcd_touch
+    sub_type: i2c
+    version: default
+    dependencies:
+      espressif/esp_lcd_touch_cst816s: "^1.1.2"
+    config:
+      io_i2c_config:
+        lcd_cmd_bits: 8
+        scl_speed_hz: 100000
+
+      # esp_lcd_touch_config_t fields for touch configuration
+      touch_config:
+        x_max: 466
+        y_max: 466
+        rst_gpio_num: 7
+        int_gpio_num: 6
+        flags:
+          swap_xy: false
+          mirror_x: true
+          mirror_y: true
+    peripherals:
+      - name: i2c_master
+        i2c_addr: [0x2a]                # 7-bit 0x15
+
+  - name: button_boot
+    type: button
+    sub_type: gpio
+    init_skip: true
+    config:
+      active_level: 0
+      disable_pull: true
+    peripherals:
+      - gpio_name: gpio_boot
+
+  - name: button_power
+    type: button
+    sub_type: gpio
+    init_skip: true
+    config:
+      active_level: 0
+      disable_pull: true
+    peripherals:
+      - gpio_name: gpio_power
