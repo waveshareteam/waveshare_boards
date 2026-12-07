@@ -1,0 +1,99 @@
+# Peripherals Configuration
+peripherals:
+  - name: i2c_master
+    type: i2c
+    role: master
+    config:
+      port: 0
+      pins:
+        sda: 47
+        scl: 48
+
+  # I2S for the ES8311: output to the NS4150B amplifier, input from MIC1
+  - name: i2s_audio_out
+    type: i2s
+    role: master
+    format: std-out
+    config: &i2s_config
+      port: 0
+      sample_rate_hz: 48000
+      mclk_multiple: 256
+      data_bit_width: 16
+      slot_bit_width: I2S_SLOT_BIT_WIDTH_AUTO
+      slot_mode: I2S_SLOT_MODE_STEREO
+      slot_mask: I2S_STD_SLOT_BOTH
+      ws_width: 16
+      pins:
+        mclk: 38
+        bclk: 39
+        ws: 41
+        dout: 42
+        din: 40
+
+  - name: i2s_audio_in
+    type: i2s
+    role: master
+    format: std-in
+    config: *i2s_config
+
+  # CTRL of the NS4150B; R31 holds it low
+  - name: gpio_pa_control
+    type: gpio
+    role: io
+    config:
+      pin: 46
+      mode: GPIO_MODE_OUTPUT
+      default_level: 0
+
+  # BAT_EN: high keeps VBAT switched to VSYS through T1 and Q1
+  - name: gpio_bat_en
+    type: gpio
+    role: io
+    config:
+      pin: 18
+      mode: GPIO_MODE_OUTPUT
+      default_level: 1
+
+  # Key2 (BOOT), R16 10 kOhm pull-up
+  - name: gpio_boot
+    type: gpio
+    role: io
+    config:
+      pin: 0
+      mode: GPIO_MODE_INPUT
+      pull_up: false
+      default_level: 0
+
+  # Key1 (PWR_KEY), R5 10 kOhm pull-up; the same key switches the battery on
+  - name: gpio_power
+    type: gpio
+    role: io
+    config:
+      pin: 17
+      mode: GPIO_MODE_INPUT
+      pull_up: false
+      default_level: 0
+
+  # BAT_ADC: VBAT through a 200 kOhm / 200 kOhm divider (R1, R3)
+  - name: adc_battery
+    type: adc
+    role: oneshot
+    config:
+      unit_id: ADC_UNIT_1
+      channel_id: 3
+      atten: ADC_ATTEN_DB_12
+      bit_width: ADC_BITWIDTH_12
+
+  # QSPI for the CO5300
+  - name: spi_display
+    type: spi
+    role: master
+    config:
+      spi_bus_config:
+        spi_port: SPI2_HOST
+        mosi_io_num: 12                   # LCD_DATA0
+        miso_io_num: 13                   # LCD_DATA1
+        quadwp_io_num: 14                 # LCD_DATA2
+        quadhd_io_num: 15                 # LCD_DATA3
+        sclk_io_num: 11
+        max_transfer_sz: 9320             # width * 2 * 10

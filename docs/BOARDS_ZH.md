@@ -27,6 +27,7 @@ boards/
   esp32_s31_touch_lcd_4_3c/
   esp32_s3_lr1121_epaper_2_9/
   esp32_s3_lr1121_oled_1_54_xf/
+  esp32_s3_touch_amoled_1_32/
   esp32_s3_touch_amoled_1_75c/
   esp32_s3_touch_amoled_1_8/
   esp32_s3_touch_amoled_2_16/
@@ -201,6 +202,50 @@ README 使用已发布的[产品图片](https://raw.githubusercontent.com/wavesh
 
 生成与编译检查不验证设备初始化、共用 I2S 工作情况、射频设置、电源行为或实际接线。
 本次导入尚未进行实机测试；声明完整产品支持前，需核对具体 PCB 版本并分别验证这些功能。
+
+## Touch AMOLED 1.32 定义范围
+
+`esp32_s3_touch_amoled_1_32` 使用 **ESP32-S3（`esp32s3`）**：ESP32-S3-PICO-1-N8R8，8 MB Flash，
+8 MB 八线 PSRAM。配置包含 466 × 466 圆形 CO5300 AMOLED（QSPI）、CST820 触摸、经 NS4150B 功放的
+ES8311 播放、板载麦克风经 ES8311 的采集、BOOT 键和 PWR 键、电池电压输入以及 BAT_EN 电源保持线。
+随板提供的 `setup_device.c` 使用产品 `08_FactoryProgram` 示例的初始化命令和 6 列偏移创建 CO5300 面板，
+并通过 CST816S 驱动创建 CST820 触摸。两个驱动均为托管依赖：`espressif/esp_lcd_co5300` `^2` 和
+`espressif/esp_lcd_touch_cst816s` `^1.1.2`。
+
+GPIO 分配依据产品[原理图](https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.32/ESP32-S3-Touch-AMOLED-1.32-Schematic.pdf)，与产品 ESP-IDF 示例的[引脚配置](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32/blob/6a61e11d24bfab5686181e34ca7dee3e55e774d2/Example/ESP-IDF/08_FactoryProgram/main/user_config.h)一致。微雪的[托管 BSP](https://github.com/waveshareteam/Waveshare-ESP32-components/tree/2a32f6b29802c1ea01cf4562d04ee74152377d03/bsp/esp32_s3_touch_amoled_1_32)对本板使用相同的引脚、初始化命令和列偏移。
+
+| 接口 | 配置的 GPIO / 参数 |
+| --- | --- |
+| I2C0 | SDA 47，SCL 48；触摸和编解码器共用 |
+| QSPI 显示 | CLK 11，CS 10，D0–D3 12–15，复位 8；40 MHz |
+| 触摸 | CST820 复位 7，中断 6 |
+| I2S0 | MCLK 38，BCLK 39，WS 41，DOUT 42，DIN 40（ES8311 收发）；48 kHz、16 位 |
+| 功放 | NS4150B CTRL 46，高电平有效；R31 将其下拉 |
+| 按键 | BOOT（Key2）0，PWR（Key1）17；低电平有效，板上 R16、R5 为 10 kΩ 上拉 |
+| 电源 | BAT_EN 18；高电平时经 T1、Q1 将 VBAT 接到 VSYS |
+| 电池 | BAT_ADC 4（ADC1 通道 3）；VBAT 经 R1、R3 组成的 200 kΩ / 200 kΩ 分压 |
+
+ES8311 的 7 位地址为 `0x18`（CE 由 R19 下拉），CST820 为 `0x15`；YAML 中使用 Board Manager 的
+8 位写法 `0x30` 和 `0x2A`。
+
+显示设置了 `mirror_x` 和 `mirror_y`，即写入 MADCTL `0xC0`，与示例写入的值相同
+（[`Lcd_SetRotation(0xC0)`](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32/blob/6a61e11d24bfab5686181e34ca7dee3e55e774d2/Example/ESP-IDF/08_FactoryProgram/components/lvgl_port_bsp/lvgl_port_bsp.cpp#L213)）；触摸像示例的
+[触摸回调](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32/blob/6a61e11d24bfab5686181e34ca7dee3e55e774d2/Example/ESP-IDF/08_FactoryProgram/components/lvgl_port_bsp/lvgl_port_bsp.cpp#L111)一样镜像两个轴。
+面板 GPIO 9 上的 TE 输出留给应用使用。
+
+`battery_power_ctrl`、显示、触摸和两个编解码器设备会自动初始化；`battery_power_ctrl` 将 BAT_EN 拉高，
+与示例对 GPIO 18 的处理一致（[`BatteryMonitor`](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32/blob/6a61e11d24bfab5686181e34ca7dee3e55e774d2/Example/ESP-IDF/08_FactoryProgram/components/user_app/user_app.cpp#L17)）。
+按键使用 `init_skip: true`，`adc_battery` 是由应用初始化的外设。
+`sdkconfig.defaults.board` 选择 QIO 8 MB Flash、80 MHz 八线 PSRAM、240 MHz CPU，
+以及 USB-C 接口连接的 USB Serial/JTAG 控制台。
+
+已在一块 ESP32-S3-Touch-AMOLED-1.32（ESP32-S3-PICO-1，版本 v0.2）上，用 ESP-IDF v6.1 和
+Board Manager 0.7.5 构建的测试程序核对：本定义的所有设备均初始化成功；画面方向与产品照片一致，
+半径 229–232 的圆环与屏幕边缘均匀贴合，红、绿、蓝、黄显示正确；在五个绘制目标上的触摸落在距中心
+4–16 像素处；麦克风录制的 3 秒声音经扬声器回放；BOOT 和 PWR 的按下通过按键设备上报；
+USB 供电时 BAT_ADC 在分压前读数为 4.18 V，即充电芯片的输出。
+
+README 使用[产品文档](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.32)中的产品图。
 
 ## 导入来源与适配
 

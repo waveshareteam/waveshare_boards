@@ -27,6 +27,7 @@ boards/
   esp32_s31_touch_lcd_4_3c/
   esp32_s3_lr1121_epaper_2_9/
   esp32_s3_lr1121_oled_1_54_xf/
+  esp32_s3_touch_amoled_1_32/
   esp32_s3_touch_amoled_1_75c/
   esp32_s3_touch_amoled_1_8/
   esp32_s3_touch_amoled_2_16/
@@ -240,6 +241,57 @@ Generation and compilation checks do not validate device initialization, shared
 I2S operation, RF settings, power behavior or physical wiring. Hardware testing
 has not been performed for this import; verify the exact PCB revision and those
 functions separately before claiming complete product support.
+
+## Touch AMOLED 1.32 definition scope
+
+`esp32_s3_touch_amoled_1_32` targets **ESP32-S3 (`esp32s3`)**: the ESP32-S3-PICO-1-N8R8 with
+8 MB flash and 8 MB octal PSRAM. It defines a round 466 × 466 CO5300 AMOLED on QSPI, CST820 touch,
+ES8311 playback through an NS4150B amplifier and ES8311 capture from the on-board microphone,
+the BOOT and PWR keys, the battery voltage input and the BAT_EN line. The included `setup_device.c`
+creates the CO5300 panel with the initialization commands of the product's `08_FactoryProgram`
+example and a column gap of 6, and creates the CST820 touch through the CST816S driver. Both
+drivers are managed dependencies: `espressif/esp_lcd_co5300` `^2` and
+`espressif/esp_lcd_touch_cst816s` `^1.1.2`.
+
+The GPIO assignments follow the product [schematic](https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.32/ESP32-S3-Touch-AMOLED-1.32-Schematic.pdf) and agree with the
+[pin configuration](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32/blob/6a61e11d24bfab5686181e34ca7dee3e55e774d2/Example/ESP-IDF/08_FactoryProgram/main/user_config.h) of the product's ESP-IDF example. Waveshare's [managed BSP](https://github.com/waveshareteam/Waveshare-ESP32-components/tree/2a32f6b29802c1ea01cf4562d04ee74152377d03/bsp/esp32_s3_touch_amoled_1_32) for this board uses the
+same pins, initialization commands and column gap.
+
+| Interface | Configured GPIOs / parameters |
+| --- | --- |
+| I2C0 | SDA 47, SCL 48; touch and codec share the bus |
+| QSPI display | CLK 11, CS 10, D0–D3 12–15, reset 8; 40 MHz |
+| Touch | CST820 reset 7, interrupt 6 |
+| I2S0 | MCLK 38, BCLK 39, WS 41, DOUT 42, DIN 40 (ES8311 in both directions); 48 kHz, 16-bit |
+| Amplifier | NS4150B CTRL 46, active high; R31 holds it low |
+| Keys | BOOT (Key2) 0, PWR (Key1) 17; active low, 10 kΩ pull-ups R16 and R5 on the board |
+| Power | BAT_EN 18; high keeps VBAT switched to VSYS through T1 and Q1 |
+| Battery | BAT_ADC 4 (ADC1 channel 3); VBAT through a 200 kΩ / 200 kΩ divider, R1 and R3 |
+
+ES8311 uses 7-bit `0x18` (R19 holds CE low) and CST820 `0x15`; their YAML entries use the
+Board Manager 8-bit forms `0x30` and `0x2A`.
+
+The display sets `mirror_x` and `mirror_y`, which write MADCTL `0xC0`, the value the example sets
+([`Lcd_SetRotation(0xC0)`](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32/blob/6a61e11d24bfab5686181e34ca7dee3e55e774d2/Example/ESP-IDF/08_FactoryProgram/components/lvgl_port_bsp/lvgl_port_bsp.cpp#L213)); the touch
+mirrors both axes, as the example's [touch callback](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32/blob/6a61e11d24bfab5686181e34ca7dee3e55e774d2/Example/ESP-IDF/08_FactoryProgram/components/lvgl_port_bsp/lvgl_port_bsp.cpp#L111)
+does. The TE output of the panel on GPIO 9 is left to applications.
+
+`battery_power_ctrl`, the display, the touch and both codec devices initialize automatically;
+`battery_power_ctrl` drives BAT_EN high, as the example does with GPIO 18
+([`BatteryMonitor`](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32/blob/6a61e11d24bfab5686181e34ca7dee3e55e774d2/Example/ESP-IDF/08_FactoryProgram/components/user_app/user_app.cpp#L17)). The buttons use
+`init_skip: true`, and `adc_battery` is a peripheral that applications initialize.
+`sdkconfig.defaults.board` selects QIO 8 MB flash, 80 MHz octal PSRAM, a 240 MHz CPU and the
+USB Serial/JTAG console, which the USB-C connector reaches.
+
+Checked on an ESP32-S3-Touch-AMOLED-1.32 (ESP32-S3-PICO-1 revision v0.2) with a test application
+built with ESP-IDF v6.1 and Board Manager 0.7.5: every device of this definition initialized; the
+picture stood upright as in the product photos, a ring drawn at radius 229–232 met the rim evenly,
+and red, green, blue and yellow showed in their colors; touches on five drawn targets landed
+4–16 pixels from their centers; three seconds recorded from the microphone played back through the
+speaker; BOOT and PWR presses came through the button devices; on USB power BAT_ADC read 4.18 V
+before the divider, the output of the charger.
+
+The README uses the product image of the [product documentation](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.32).
 
 ## Imported source and adaptations
 
