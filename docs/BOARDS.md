@@ -388,6 +388,9 @@ into the application defaults. Check the coprocessor selection in an existing sd
 because saved choices override defaults. The application starts the network stack and supplies
 adapters for custom entries that describe wiring only.
 
+With ESP-Hosted enabled, both PoE test binaries exceed the default 1 MB application partition.
+Size the application partition for the actual binary. The 32 MB [factory layout](https://github.com/waveshareteam/ESP32-P4-Platform/blob/e789f22890e3cb83f1fcc25f63c64dad3373f69c/examples/factory/partitions.csv#L3-L9) reserves 9 MB for the application.
+
 ## Source licenses
 
 Brookesia's board package carries Apache-2.0; individual imported files retain

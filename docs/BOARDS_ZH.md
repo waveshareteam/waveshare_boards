@@ -332,6 +332,9 @@ idf.py bmgr -b esp32_p4_nano
 应用的 `SDKCONFIG_DEFAULTS`，或把三项设置并入应用默认配置。已有 sdkconfig 时先检查协处理器选项，
 因为默认值不会覆盖已有选择。应用负责启动网络协议栈，并为仅描述接线的自定义设备提供适配器。
 
+完整无线栈会增大固件。启用 ESP-Hosted 后，两个 PoE 配置的测试固件均超过默认的 1 MB 应用分区。
+请根据生成的固件大小设置分区，32 MB 产品的[出厂分区表](https://github.com/waveshareteam/ESP32-P4-Platform/blob/e789f22890e3cb83f1fcc25f63c64dad3373f69c/examples/factory/partitions.csv#L3-L9)为应用预留 9 MB。
+
 ## 来源许可证
 
 Brookesia 板卡包采用 Apache-2.0，导入文件保留原 SPDX 声明，包括初始化代码中的 CC0-1.0。
