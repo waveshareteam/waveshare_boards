@@ -1,27 +1,40 @@
-# Peripherals Configuration
 peripherals:
   - name: i2c_master
     type: i2c
     role: master
     config:
-      port: 0
+      port: 1
       pins:
         sda: 15
         scl: 14
+      enable_internal_pullup: false
+      glitch_count: 0
+      intr_priority: 0
 
-  # I2S configuration for full-duplex audio with ES8311
+  - name: spi_display
+    type: spi
+    role: master
+    config:
+      spi_bus_config:
+        spi_port: SPI2_HOST
+        sclk_io_num: 11
+        mosi_io_num: 4
+        miso_io_num: 5
+        quadwp_io_num: 6
+        quadhd_io_num: 7
+        max_transfer_sz: 329728  # 368 x 448 RGB565 pixels
+
   - name: i2s_audio_out
     type: i2s
-    format: "std-out"
     role: master
+    format: std-out
     config: &i2s_config
-      port: 0
-      sample_rate_hz: 48000
-      clk_src: "I2S_CLK_SRC_DEFAULT"
+      port: 1
+      sample_rate_hz: 22050
       mclk_multiple: 256
       data_bit_width: 16
-      slot_mode: "I2S_SLOT_MODE_STEREO"
-      slot_mask: "I2S_STD_SLOT_BOTH"
+      slot_mode: I2S_SLOT_MODE_MONO
+      slot_mask: I2S_STD_SLOT_BOTH
       ws_width: 16
       pins:
         mclk: 16
@@ -30,34 +43,16 @@ peripherals:
         dout: 8
         din: 10
 
-    # I2S configuration for full-duplex audio with ES8311
   - name: i2s_audio_in
     type: i2s
-    format: "std-in"
     role: master
+    format: std-in
     config: *i2s_config
 
-  # PA CONTROL
   - name: gpio_pa_control
     type: gpio
     role: io
     config:
       pin: 46
       mode: GPIO_MODE_OUTPUT
-      pull_up: true
-      default_level: 1
-
-  # LCD SPI Configuration for SH8601 QSPI
-  - name: spi_display
-    type: spi
-    role: master
-    config:
-      # spi_bus_config_t fields
-      spi_bus_config:
-        spi_port: SPI2_HOST               # 0: SPI1_HOST, 1: SPI2_HOST, 2: SPI3_HOST
-        mosi_io_num: 4                   # MOSI_IO_NUM
-        miso_io_num: 5                   # MISO_IO_NUM
-        quadwp_io_num: 6                 # QUADWP_IO_NUM
-        quadhd_io_num: 7                 # QUADHD_IO_NUM
-        sclk_io_num: 11                   # SPI Clock signal
-        max_transfer_sz: 7360             # Maximum transfer size in bytes : width * 2 * 10
+      default_level: 0

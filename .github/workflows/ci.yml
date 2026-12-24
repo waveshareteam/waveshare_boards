@@ -8,9 +8,13 @@ on:
   workflow_call:
     inputs:
       full_validation:
-        description: Build every board before publishing a new version
+        description: Build every board
         type: boolean
         default: false
+      candidate_idf:
+        description: Test a newer stable ESP-IDF release
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -40,7 +44,12 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install validation tools
-        run: python -m pip install PyYAML==6.0.3 idf-component-manager==2.5.0
+        run: python -m pip install PyYAML==6.0.3 idf-component-manager==3.0.3
+      - name: Apply candidate release for full validation
+        if: inputs.candidate_idf != ''
+        env:
+          CANDIDATE: ${{ inputs.candidate_idf }}
+        run: python ci/scripts/idf_release.py --apply "$CANDIDATE"
       - name: Test CI helpers
         run: |
           python -m unittest discover -s ci/scripts -p 'test_*.py' -v

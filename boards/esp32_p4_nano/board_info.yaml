@@ -1,5 +1,5 @@
 board: esp32_p4_nano
 chip: esp32p4
 version: 1.0.0
-description: Waveshare ESP32-P4-NANO
+description: ESP32-P4-NANO / ESP32-P4-Module-DEV-KIT / ESP32-P4-WIFI6-DEV-KIT
 manufacturer: Waveshare

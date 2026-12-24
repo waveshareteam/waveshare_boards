@@ -48,6 +48,7 @@ class BoardPackTests(unittest.TestCase):
     def cli(self, *args):
         # Copy the real CLI into a fixture repository to exercise its default ROOT.
         self.write('ci/scripts/board_pack.py', (bp.ROOT / 'ci/scripts/board_pack.py').read_text())
+        shutil.copy(bp.ROOT / 'ci/scripts/idf_release.py', self.root / 'ci/scripts')
         output = self.root / 'outputs.txt'
         result = subprocess.run([sys.executable, 'ci/scripts/board_pack.py', *args],
                                 cwd=self.root, env={**os.environ, 'GITHUB_OUTPUT': str(output)},
@@ -97,7 +98,7 @@ class BoardPackTests(unittest.TestCase):
         result, values = self.cli('matrix', '--base', base, '--bmgr', '0.7.5')
         self.assertEqual(0, result.returncode, result.stderr)
         cells = json.loads(values['matrix'])['include']
-        self.assertEqual(2, len(cells))
+        self.assertEqual(1, len(cells))
         self.assertEqual({'gamma'}, {c['board'] for c in cells})
         routed = bp.route(bp.discover(self.root), ['boards/gamma/components/custom/CHANGELOG.md'])
         self.assertTrue(routed['docs_only'])
@@ -241,24 +242,26 @@ class BoardPackTests(unittest.TestCase):
         result, values = self.cli('matrix', '--all', '--bmgr', '0.7.5')
         self.assertEqual(0, result.returncode, result.stderr)
         cells = json.loads(values['matrix'])['include']
-        self.assertEqual(4, len(cells))
-        self.assertEqual({'v5.5.6', 'v6.1'}, {c['idf'] for c in cells})
-        self.assertEqual({'idf-component-manager==2.5.0', 'idf-component-manager==3.0.3'},
-                         {c['component_manager'] for c in cells})
+        config = json.loads((self.root / 'ci/versions.json').read_text())
+        self.assertEqual(2, len(cells))
+        self.assertEqual({config['idf']}, {c['idf'] for c in cells})
+        self.assertEqual({config['component_manager']}, {c['component_manager'] for c in cells})
         self.assertEqual('true', values['has_builds'])
         for cell in cells:
             self.assertEqual({'board', 'target', 'idf', 'bmgr', 'component_manager', 'bmgr_assist'}, set(cell))
 
-    def test_matrix_skips_idf_versions_without_the_target(self):
+    def test_matrix_covers_every_target_on_one_stable_release(self):
+        self.add_board('gamma')
         self.write('gamma/board_info.yaml', 'board: gamma\nchip: esp32s31\n')
-        self.write('gamma/board_devices.yaml', 'devices: []\n')
-        self.write('gamma/board_peripherals.yaml', 'peripherals: []\n')
-        config = json.loads((self.root / 'ci/versions.json').read_text())
-        config['unsupported_targets'] = {'v5.5.6': ['esp32s31']}
-        self.write('ci/versions.json', json.dumps(config))
-        cells = bp.matrix(self.root, bp.discover(self.root), ['0.7.5'])['include']
-        self.assertEqual([('gamma', 'v6.1')], [(c['board'], c['idf']) for c in cells if c['board'] == 'gamma'])
-        self.assertEqual(4, sum(c['board'] != 'gamma' for c in cells))
+        boards = bp.discover(self.root)
+        cells = bp.matrix(self.root, boards, ['0.7.5', '0.7.6'])['include']
+        self.assertEqual(6, len(cells))
+        self.assertEqual(2, sum(c['target'] == 'esp32s31' for c in cells))
+        self.assertEqual(1, len({c['idf'] for c in cells}))
+        for invalid in (['v6.1.1', 'v6.2'], 'v6.2-rc1', 'latest'):
+            self.write('ci/versions.json', json.dumps({'idf': invalid}))
+            with self.assertRaises(ValueError):
+                bp.matrix(self.root, boards, ['0.7.5'])
 
     def test_pin_is_exact_and_preserves_pack(self):
         self.write('ci/test_app/main/idf_component.yml',

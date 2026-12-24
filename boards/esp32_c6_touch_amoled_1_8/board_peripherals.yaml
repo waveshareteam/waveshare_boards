@@ -1,0 +1,64 @@
+peripherals:
+  - name: i2c_master
+    type: i2c
+    role: master
+    config:
+      port: 0
+      pins:
+        sda: 8
+        scl: 7
+      enable_internal_pullup: true
+      glitch_count: 7
+      intr_priority: 0
+
+  - name: spi_display
+    type: spi
+    role: master
+    init_skip: true  # Claim SPI2 only while the display is in use.
+    config:
+      spi_bus_config:
+        spi_port: SPI2_HOST
+        sclk_io_num: 0
+        mosi_io_num: 1
+        miso_io_num: 2
+        quadwp_io_num: 3
+        quadhd_io_num: 4
+        max_transfer_sz: 329728  # 368 x 448 RGB565 pixels
+
+  # The SD slot and LCD use different pins on the same SPI host.
+  - name: spi_sdcard
+    type: spi
+    role: master
+    init_skip: true
+    config:
+      spi_bus_config:
+        spi_port: SPI2_HOST
+        sclk_io_num: 11
+        mosi_io_num: 10
+        miso_io_num: 18
+        max_transfer_sz: 4000
+
+  - name: i2s_audio_out
+    type: i2s
+    role: master
+    format: std-out
+    config: &i2s_config
+      port: 0
+      sample_rate_hz: 22050
+      mclk_multiple: 256
+      data_bit_width: 16
+      slot_mode: I2S_SLOT_MODE_MONO
+      slot_mask: I2S_STD_SLOT_BOTH
+      ws_width: 16
+      pins:
+        mclk: 19
+        bclk: 20
+        ws: 22
+        dout: 23
+        din: 21
+
+  - name: i2s_audio_in
+    type: i2s
+    role: master
+    format: std-in
+    config: *i2s_config

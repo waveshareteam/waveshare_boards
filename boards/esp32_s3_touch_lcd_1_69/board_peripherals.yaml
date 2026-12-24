@@ -1,0 +1,42 @@
+peripherals:
+  - name: i2c_master
+    type: i2c
+    role: master
+    config:
+      port: 0
+      pins:
+        sda: 11
+        scl: 10
+      enable_internal_pullup: true
+      glitch_count: 7
+      intr_priority: 0
+
+  - name: spi_display
+    type: spi
+    role: master
+    config:
+      spi_bus_config:
+        spi_port: SPI2_HOST
+        sclk_io_num: 6
+        mosi_io_num: 7
+        miso_io_num: -1
+        quadwp_io_num: -1
+        quadhd_io_num: -1
+        max_transfer_sz: 24000  # 50 rows of 240 RGB565 pixels
+
+  - name: gpio_backlight
+    type: gpio
+    role: io
+    config:
+      pin: 15
+      mode: GPIO_MODE_OUTPUT
+      default_level: 0
+
+  - name: adc_voltage
+    type: adc
+    role: oneshot
+    config:
+      unit_id: ADC_UNIT_1
+      channel_id: 0  # GPIO1
+      atten: ADC_ATTEN_DB_12
+      bit_width: ADC_BITWIDTH_12

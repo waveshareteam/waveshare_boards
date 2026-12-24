@@ -1,4 +1,4 @@
-# Devices Configuration
+# Board Manager stores the I2C addresses below with the R/W bit reserved.
 devices:
   - name: gpio_expander
     chip: tca9554
@@ -7,132 +7,145 @@ devices:
     dependencies:
       espressif/esp_io_expander_tca9554: "^2"
     config:
-      max_pins: 8                      # Maximum number of GPIO pins supported
-      output_io_mask: [0, 1, 2, 7]        # List of pins configured as output
-      output_io_level_mask: [1, 1, 1, 1]  # List of pins with initial output level
+      max_pins: 8
       input_io_mask: [4]
+      output_io_mask: [7]  # Keep SD_CS high during the display and touch reset.
+      output_io_level_mask: [1]
     peripherals:
-      - name: i2c_master
-        i2c_addr: [0x40]         # I2C address of the IO expander
+      - i2c_name: i2c_master
+        i2c_addr: [0x40]
+
+  # A shared dependency runs the pulse once before either consumer starts.
+  - name: display_touch_reset
+    chip: tca9554
+    type: custom
+    depends_on: [gpio_expander]
+    init_skip: true
+    config:
+      pin_mask: 0x07  # P0 LCD_RST, P1 DSI_PWR_EN, P2 TOUCH_RST
+      hold_ms: 20
+      settle_ms: 150
 
   - name: axp2101_power_manager
     chip: axp2101
     type: custom
-    version: default
+    depends_on: [display_touch_reset]
     config:
       frequency: 400000
       i2c_addr: 0x34
     peripherals:
       - name: i2c_master
 
-  - name: audio_dac
-    chip: es8311  # Codec chip (ES8311)
-    type: audio_codec
-    depends_on: [gpio_expander, axp2101_power_manager]
-    version: default
-    config:
-      # DAC Configuration (for audio output)
-      dac_enabled: true
-      dac_max_channel: 1     # ES8311 support 1 DAC channel (default right channel, REG:0x09 - SDP_IN_SEL)
-      dac_channel_mask: "1"  # Enable left channel
-
-    peripherals:
-      - name: gpio_pa_control
-        gain: 6
-        active_level: 1
-
-      # I2S interface for audio output
-      - name: i2s_audio_out
-
-      # I2C interface for codec control
-      - name: i2c_master
-        address: 0x30
-        frequency: 400000
-
-  - name: audio_adc
-    chip: es8311  # Codec chip (ES8311)
-    type: audio_codec
-    depends_on: [gpio_expander, axp2101_power_manager]
-    version: default
-    config:
-      # ADC Configuration (for audio input)
-      adc_enabled: true
-      adc_max_channel: 2            # ES8311 support 1 ADC channel and 1 DAC echo channel, default:ADCL + DACR, refer 8311 datasheet REG44 `ADCDAT_SEL`
-      adc_channel_mask: "11"        # Enable both left and right channels
-      adc_channel_labels: [RE, FC]  # DAC reference and ADC microphone
-
-    # Peripheral configuration
-    peripherals:
-      # I2S interface for audio input
-      - name: i2s_audio_in
-
-      # I2C interface for codec control
-      - name: i2c_master
-        address: 0x30
-        frequency: 400000
-
-  # LCD Display Configuration
   - name: display_lcd
-    chip: sh8601
+    chip: sh8601_co5300
     type: display_lcd
-    depends_on: [gpio_expander, axp2101_power_manager]
     sub_type: spi
+    depends_on: [display_touch_reset, axp2101_power_manager]
     version: default
     dependencies:
       espressif/esp_lcd_sh8601: "^2"
+      espressif/esp_lcd_co5300: "^2.0.3"
     config:
       x_max: 368
       y_max: 448
-      need_reset: false
-      # esp_lcd_panel_io_spi_config_t fields
+      frame_format: RGB565_BE
+      need_reset: true  # Issue the software reset after the expander pulse.
       io_spi_config:
-        cs_gpio_num: 12                   # LCD_CS
-        spi_mode: 0                       # Traditional SPI mode (0~3)
-        lcd_cmd_bits: 32                   # Bit-width of LCD command
+        cs_gpio_num: 12
+        dc_gpio_num: -1
+        spi_mode: 0
+        pclk_hz: 40000000
+        trans_queue_depth: 10
+        lcd_cmd_bits: 32
+        lcd_param_bits: 8
         flags:
-          quad_mode: true                 # Quad mode (4 data lines)
-
+          quad_mode: true
       lcd_panel_config:
         reset_gpio_num: -1
-        vendor_config: NULL
-
+        bits_per_pixel: 16
+        rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
+        data_endian: LCD_RGB_DATA_ENDIAN_BIG
     peripherals:
-      - name: spi_display                  # SPI peripheral for LCD communication
+      - spi_name: spi_display
 
-  # Touch Panel Configuration
   - name: lcd_touch
-    chip: ft5x06
+    chip: ft5x06_cst820
     type: lcd_touch
-    depends_on: [gpio_expander, axp2101_power_manager]
     sub_type: i2c
+    depends_on: [display_touch_reset, axp2101_power_manager]
     version: default
     dependencies:
-      espressif/esp_lcd_touch_ft5x06: "^1"
+      espressif/esp_lcd_touch_ft5x06: "^1.1.1"
+      espressif/esp_lcd_touch_cst816s: "^1.1.2"
     config:
       io_i2c_config:
         lcd_cmd_bits: 8
         scl_speed_hz: 400000
-
-      # esp_lcd_touch_config_t fields for touch configuration
+        flags:
+          disable_control_phase: true
       touch_config:
-        x_max: 368                        # Maximum X coordinate (BSP_LCD_H_RES)
-        y_max: 448                        # Maximum Y coordinate (BSP_LCD_V_RES)
-        int_gpio_num: 21                  # Interrupt GPIO (BSP_LCD_TOUCH_INT)
+        x_max: 368
+        y_max: 448
+        rst_gpio_num: -1
+        int_gpio_num: 21
+        levels:
+          reset: 0
+          interrupt: 0
+        flags:
+          swap_xy: false
+          mirror_x: false
+          mirror_y: false
     peripherals:
-      - name: i2c_master
-        i2c_addr: [0x70]
+      - i2c_name: i2c_master
+        i2c_addr: [0x2A, 0x70]
+
+  - name: audio_dac
+    chip: es8311
+    type: audio_codec
+    depends_on: [axp2101_power_manager]
+    config:
+      dac_enabled: true
+      sys_cfg:
+        no_mclk: false
+    peripherals:
+      - pa_name: gpio_pa_control
+        active_level: 1
+      - i2s_name: i2s_audio_out
+      - i2c_name: i2c_master
+        address: 0x30
+        frequency: 100000
+
+  - name: audio_adc
+    chip: es8311
+    type: audio_codec
+    depends_on: [axp2101_power_manager]
+    config:
+      adc_enabled: true
+      sys_cfg:
+        no_mclk: false
+      adc_cfg:
+        label: [FC, NA]
+    peripherals:
+      - i2s_name: i2s_audio_in
+      - i2c_name: i2c_master
+        address: 0x30
+        frequency: 100000
 
   - name: fs_sdcard
     type: fs_fat
     sub_type: sdmmc
-    version: default
+    init_skip: true
     config:
+      mount_point: /sdcard
       vfs_config:
         format_if_mount_failed: false
+        max_files: 5
+        allocation_unit_size: 16384
       sub_config:
-        bus_width: 1                      # 1, 4, or 8 for slot 0; 1 or 4 for slot 1
-        slot_flags: "SDMMC_SLOT_FLAG_INTERNAL_PULLUP" # SDMMC_SLOT_FLAG_INTERNAL_PULLUP, SDMMC_SLOT_FLAG_WP_ACTIVE_HIGH, SDMMC_SLOT_FLAG_UHS1
+        frequency: SDMMC_FREQ_DEFAULT
+        bus_width: 1
+        slot_flags: 0
         pins:
-          clk: 2                         # SD clock
-          cmd: 1                         # SD command
-          d0: 3                          # SD data 0
+          clk: 2
+          cmd: 1
+          d0: 3

@@ -1,4 +1,4 @@
-version: "0.3.9"
+version: "0.4.0"
 description: Waveshare board definitions for ESP Board Manager
 license: Apache-2.0
 url: https://github.com/waveshareteam/waveshare_boards
@@ -8,6 +8,7 @@ tags:
   - board_manager
   - boards
 dependencies:
+  idf: ">=6.1.1"
   # 0.7.5 is the board-pack baseline; CI tests this floor and the
   # newest stable version satisfying this range before compatibility is claimed.
   espressif/esp_board_manager:

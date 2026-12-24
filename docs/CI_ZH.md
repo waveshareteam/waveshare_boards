@@ -8,42 +8,28 @@
 发现第一方板卡定义，并为每块选中的板卡编译 `ci/test_app`。
 它不扫描上游板卡包，也不发布固件产物。
 
-`ci/versions.json` 选择两个受支持版本线的稳定版本：ESP-IDF **v5.5.6** 和 **v6.1**。
-每次运行从组件库解析一次 Board Manager 版本，按根目录清单的范围选择最早和最新的稳定已发布版本，
-相同版本合并。组件库查询失败会使任务失败，每个矩阵项均记录明确版本。
+[版本清单](../ci/versions.json) 只固定一个通过全量验证的 ESP-IDF 正式版。
+每次运行从组件库解析根清单允许的最低和最高稳定版 Board Manager，去重后分别编译。
+当前最低版本为 **0.7.5**。组件库查询失败或任意目标生成、编译失败都会阻止检查通过。
 
-Board Manager 最低版本为 **0.7.5**。
-全量矩阵覆盖 25 块板卡，包括 ESP32-C5 和 ESP32-C6 各 1 块、ESP32-S3 8 块、
-ESP32-P4 14 块以及 ESP32-S31 1 块。C5、C6、S3 和 P4 板卡在两个 IDF 版本线上编译。
-S31 只在 v6.1 上编译，每个解析出的 Board Manager 版本共 49 个构建组合。
-调整最低版本前需要明确兼容性变更并测试。
-不支持的芯片能力配置或生成失败会使 CI 失败，不会被计为编译成功。
-
-IDF 5.5 的 Component Manager 固定为 **2.5.0**，因为参考模板记录了 **2.4.8** 对 Board Manager
-Kconfig 条件依赖的处理问题。辅助工具为 **esp-bmgr-assist 0.8.3**。
-IDF 6.1 使用符合官方 3.0.x 约束的 Component Manager **3.0.3**，以支持 CMake 接口版本 5；2.5.0 不支持该接口。
-升级矩阵时重新评估这些工具版本，并在两个 IDF 版本线上重新验证生成和编译。
+每个 Board Manager 版本覆盖 37 个配置，包括 C5 1 个、C6 3 个、S3 13 个、P4 19 个和 S31 1 个。
+S31 从 [v6.1.1 的支持目标列表](https://github.com/espressif/esp-idf/blob/v6.1.1/tools/idf_py_actions/constants.py)中即可找到。
+所有目标使用相同的 ESP-IDF、Component Manager 和 esp-bmgr-assist，具体版本以清单为准。
 
 Board Manager 0.7.5 可在托管安装、`components/` 本地克隆和清单 `override_path`
 依赖三种形式下识别 `waveshare_boards`。集成测试使用覆盖依赖，不传 `-c` 参数。
 组件包内采用 `boards/<完整型号>/`：本地扫描从应用的 `components/` 根目录开始，
 再增加一层芯片目录会超过其三层搜索限制。详见[目录与源码依据](BOARDS_ZH.md)。
 
-## ESP32-S31 覆盖缺口
+## 自动检测 ESP-IDF 正式版
 
-`ci/versions.json` 的 `unsupported_targets` 列出各 IDF 版本无法编译的目标，矩阵生成器会跳过这些组合，
-因此 ESP32-S31 只在 v6.1 上编译：
+[更新工作流](../.github/workflows/update-idf.yml) 在主仓库的 `main` 分支每天 UTC 02:23
+检查一次，也可手动运行。它从[乐鑫发布列表](https://github.com/espressif/esp-idf/releases)
+中按版本号选出最高的正式版，排除草稿、预发布版和旧分支的补丁回退。已有相同版本的 PR 时跳过。
 
-| IDF 版本 | ESP32-S31 状态 | CI |
-| --- | --- | --- |
-| v5.5.6 | 官方支持目标和预览目标列表均不包含 S31 | 跳过 |
-| v6.1 | 仅列于 `PREVIEW_TARGETS`，不在 `SUPPORTED_TARGETS` | 编译 |
-
-依据：[v5.5.6 目标列表](https://github.com/espressif/esp-idf/blob/v5.5.6/tools/idf_py_actions/constants.py)
-和 [v6.1 目标列表](https://github.com/espressif/esp-idf/blob/v6.1/tools/idf_py_actions/constants.py)。
-v6.1 编译通过只说明该配置能为预览目标生成并编译，不代表官方支持。
-产品工程使用固定提交的 6.2 开发版工具链，见其[工具链配置](https://github.com/waveshareteam/ESP32-S31-Touch-LCD-4.3C/blob/8007c28a43f19fea878a61df5ad34ee61cecb5e4/releases/config.json)。
-本组件包 CI 未引入该工具链；产品配置使用 Board Manager 0.7.5。
+工作流使用候选版本运行完整 CI。只有全部通过且 `main` 仍是验证过的提交时，才在独立分支
+更新 `ci/versions.json` 并创建 PR。维护者审核后合并。发布流程和普通 PR 始终使用各自提交固定的版本。
+如果新镜像不可用或依赖约束冲突，检查失败，原版本保持不变。需要时由维护者调整工具版本并重新验证。
 
 ## 变更路由
 
@@ -74,10 +60,10 @@ v6.1 编译通过只说明该配置能为预览目标生成并编译，不代表
 
 ## 本地复现
 
-将仓库克隆到名为 `waveshare_boards` 的目录，激活所需的 ESP-IDF 环境，为 IDF 5.5 安装 Component Manager 2.5.0，为 IDF 6.1 安装 3.0.3，然后在该目录执行：
+将仓库克隆到 `waveshare_boards`，激活版本清单对应的 ESP-IDF 环境后在仓库根目录执行以下命令。
 
 ```bash
-python -m pip install PyYAML==6.0.3 esp-bmgr-assist==0.8.3
+python -m pip install PyYAML==6.0.3 idf-component-manager==3.0.3 esp-bmgr-assist==0.8.3
 python -m unittest discover -s ci/scripts -p 'test_*.py' -v
 python ci/scripts/board_pack.py check
 python scripts/update_supported_boards_table.py --check
@@ -98,16 +84,5 @@ compote component pack --name waveshare_boards
 
 ## 验证依据与边界
 
-板卡 YAML 和 `setup_device.c` 是板级源码，不是通用驱动副本。
-GT911 驱动继续使用板卡原有的托管依赖 **1.2.1** 约束；更换版本前需在两个框架版本线及硬件上验证。
-初始化函数校验 Board Manager 选出的 I2C 地址，然后调用托管驱动。
-
-编译成功证明 API 和生成代码兼容，不证明接线、PSRAM 配置、触摸复位时序或实机运行正确。
-官方原理图链接与 AMOLED 迁移核对内容见[板卡说明](BOARDS_ZH.md)。
-实机运行和应用层集成需要分别验证。
-
-主要资料：[IDF v5.5.6](https://github.com/espressif/esp-idf/releases/tag/v5.5.6)、
-[IDF v6.1](https://github.com/espressif/esp-idf/releases/tag/v6.1)、
-[5.5 到 6.0 迁移](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32s3/migration-guides/release-6.x/6.0/index.html)、
-[6.0 到 6.1 迁移](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32s3/migration-guides/release-6.x/6.1/index.html)、
-[Board Manager](https://components.espressif.com/components/espressif/esp_board_manager)。
+板卡配置取自对应产品示例及其实际驱动，版本差异和应用侧要求见[板卡说明](BOARDS_ZH.md)。
+CI 验证板卡发现、生成代码和编译。显示、触控、供电、音频和网络仍需逐款上板测试。

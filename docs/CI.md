@@ -8,24 +8,14 @@
 discovers first-party board definitions and builds `ci/test_app` for each selected
 board. It does not scan upstream board packs or publish firmware artifacts.
 
-`ci/versions.json` selects ESP-IDF **v5.5.6** and **v6.1**, the stable releases
-selected for the two supported lines. Board Manager versions are resolved once
-per run from the registry using the root manifest: the oldest and newest stable
-published versions satisfying the range are tested, with duplicates removed.
-Registry lookup failures fail the job. Each matrix entry records an exact version.
+The [version file](../ci/versions.json) pins one stable ESP-IDF release for all profiles.
+Each run queries the registry for the oldest and newest stable Board Manager releases
+allowed by the manifest, with a minimum of **0.7.5**. Identical versions run once.
+A failed registry query, generation step or build fails the checks.
 
-The Board Manager floor is **0.7.5**. The full matrix covers 25 board profiles: one ESP32-C5, one ESP32-C6, eight ESP32-S3,
-14 ESP32-P4, and one ESP32-S31. The C5, C6, S3, and P4 profiles build on both IDF lines.
-The S31 profile builds on v6.1 only, giving 49 builds per resolved Board Manager version.
-Keep the floor until a deliberate compatibility change is tested. Unsupported catalog profiles or generation failures fail CI; they are
-not counted as successful builds.
-
-For IDF 5.5, Component Manager **2.5.0** is selected because the reference template documents
-incorrect Board Manager Kconfig dependency handling in **2.4.8**. The helper is
-**esp-bmgr-assist 0.8.3**. IDF 6.1 uses Component Manager **3.0.3**,
-consistent with its 3.0.x constraints and required CMake interface version 5;
-2.5.0 cannot serve that interface. Revisit these tooling pins when upgrading the matrix and
-rerun generation and compilation on both IDF lines.
+Each Board Manager version covers 37 profiles across C5 (1), C6 (3), S3 (13),
+P4 (19) and S31 (1). ESP-IDF [lists S31 as supported in v6.1.1](https://github.com/espressif/esp-idf/blob/v6.1.1/tools/idf_py_actions/constants.py).
+All targets use the same pins for ESP-IDF, Component Manager and esp-bmgr-assist.
 
 Board Manager 0.7.5 recognizes `waveshare_boards` in managed installs, local
 `components/` clones, and manifest `override_path` dependencies. The integration
@@ -34,24 +24,19 @@ Use `boards/<full_model>/` inside the pack: local scanning begins at the
 application's `components/` root, so adding another chip directory exceeds its
 three-level search limit. See [layout and source evidence](BOARDS.md).
 
-## ESP32-S31 coverage gap
+## Automatic ESP-IDF updates
 
-`ci/versions.json` lists, under `unsupported_targets`, the targets an IDF version
-cannot build; the matrix generator skips those combinations. ESP32-S31 is
-therefore built on v6.1 only:
+The [update workflow](../.github/workflows/update-idf.yml) checks the upstream
+[Espressif releases](https://github.com/espressif/esp-idf/releases) daily at 02:23 UTC
+and on manual dispatch on `main` in the upstream repository. It compares numeric
+versions, ignores drafts and prereleases, and skips downgrades and duplicate proposals.
 
-| IDF version | ESP32-S31 status | CI |
-| --- | --- | --- |
-| v5.5.6 | Not present in the official supported or preview target lists | Skipped |
-| v6.1 | Listed only in `PREVIEW_TARGETS`, not `SUPPORTED_TARGETS` | Built |
-
-Sources: [v5.5.6 target lists](https://github.com/espressif/esp-idf/blob/v5.5.6/tools/idf_py_actions/constants.py)
-and [v6.1 target lists](https://github.com/espressif/esp-idf/blob/v6.1/tools/idf_py_actions/constants.py).
-A v6.1 build shows that the profile generates and compiles for a preview target;
-it is not official target support. The product uses a pinned 6.2 development
-toolchain; see [its configuration](https://github.com/waveshareteam/ESP32-S31-Touch-LCD-4.3C/blob/8007c28a43f19fea878a61df5ad34ee61cecb5e4/releases/config.json).
-That toolchain is not part of this pack's CI, and the product configuration uses
-Board Manager 0.7.5.
+Each new candidate runs the full CI matrix. Only after every job passes and `main`
+still points to the validated commit can the workflow open a PR changing
+`ci/versions.json` on a separate branch. Maintainers review and merge it.
+Ordinary builds and publication use the version pinned in the checked-out commit.
+A missing image or incompatible dependency fails validation and leaves the pin in place.
+Update the tool constraints and repeat validation if needed.
 
 ## Change routing
 
@@ -83,12 +68,10 @@ changing public documentation.
 
 ## Local reproduction
 
-Clone into a directory named `waveshare_boards`. With the desired ESP-IDF environment
-active, install Component Manager 2.5.0 for IDF 5.5 or 3.0.3 for IDF 6.1,
-then run from that directory:
+Clone into `waveshare_boards` and activate the ESP-IDF version pinned in the version file. Run these commands from the repository root.
 
 ```bash
-python -m pip install PyYAML==6.0.3 esp-bmgr-assist==0.8.3
+python -m pip install PyYAML==6.0.3 idf-component-manager==3.0.3 esp-bmgr-assist==0.8.3
 python -m unittest discover -s ci/scripts -p 'test_*.py' -v
 python ci/scripts/board_pack.py check
 python scripts/update_supported_boards_table.py --check
@@ -111,19 +94,6 @@ pin unless intentionally changing the baseline.
 
 ## Evidence and boundaries
 
-Board YAML and `setup_device.c` are board-specific source, not copied generic
-drivers. The GT911 driver remains a managed dependency at the board's existing
-**1.2.1** constraint; retain that baseline until another driver version is checked
-with both framework lines and the hardware. The setup function validates the
-Board Manager-selected I2C address and delegates to the managed driver.
-
-Successful compilation proves API and generated-code compatibility, not wiring,
-PSRAM provisioning, touch reset sequencing, or physical operation. Official schematic links and the AMOLED migration checks are recorded in
-[board notes](BOARDS.md). Physical operation and application-level integration
-remain separate validation steps.
-
-Primary references: [IDF v5.5.6](https://github.com/espressif/esp-idf/releases/tag/v5.5.6),
-[IDF v6.1](https://github.com/espressif/esp-idf/releases/tag/v6.1),
-[5.5 to 6.0 migration](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32s3/migration-guides/release-6.x/6.0/index.html),
-[6.0 to 6.1 migration](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32s3/migration-guides/release-6.x/6.1/index.html),
-and [Board Manager](https://components.espressif.com/components/espressif/esp_board_manager).
+The [board notes](BOARDS.md) describe the product examples, drivers, revisions
+and application prerequisites. CI checks discovery, generation and compilation.
+Display, touch, power, audio and network operation require tests on each board.

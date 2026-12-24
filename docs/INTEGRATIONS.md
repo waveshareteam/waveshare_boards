@@ -32,12 +32,11 @@ QSPI AMOLED command.
 
 ## Supported profiles and validation
 
-This helper applies to the 1.75C, 1.8 V1, and 2.16 AMOLED profiles. See
+This helper applies to the C6 and S3 1.8 V1/V2 and 2.16 AMOLED profiles, plus S3 1.75 and 1.75C. See
 [board revisions](BOARDS.md) before selecting a hardware revision.
 
 Host tests check the command encoding, percentage scaling, clamping, invalid
-handles, and IO-error propagation. CI compiles all four board profiles on
-ESP-IDF 5.5.5 and 6.1, including the public header, for eight builds in total.
+handles, and IO-error propagation. [CI](CI.md) compiles the public header and all profiles on the same stable ESP-IDF release.
 Physical brightness changes still require testing on the selected board.
 
 The implementation retains its original copyright and license notice. See

@@ -1,0 +1,215 @@
+version: 1.0.0
+devices:
+  # Factory panel, 10.1-DSI-TOUCH-A at rotation 0.
+  - name: display_lcd
+    type: display_lcd
+    sub_type: dsi
+    chip: jd9365
+    depends_on: [lcd_brightness]
+    dependencies:
+      waveshare/esp_lcd_jd9365: "^2.0.1"
+    config:
+      reset_gpio_num: -1
+      rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
+      bits_per_pixel: 16
+      dbi_config:
+        virtual_channel: 0
+        lcd_cmd_bits: 8
+        lcd_param_bits: 8
+      dpi_config:
+        virtual_channel: 0
+        dpi_clk_src: MIPI_DSI_DPI_CLK_SRC_DEFAULT
+        dpi_clock_freq_mhz: 80
+        pixel_format: LCD_COLOR_PIXEL_FORMAT_RGB565
+        in_color_format: LCD_COLOR_FMT_RGB565
+        out_color_format: LCD_COLOR_FMT_RGB565
+        num_fbs: 3
+        flags:
+          # The panel driver enables DMA2D.
+          use_dma2d: false
+        video_timing:
+          h_size: 800
+          v_size: 1280
+          hsync_back_porch: 20
+          hsync_pulse_width: 20
+          hsync_front_porch: 40
+          vsync_back_porch: 10
+          vsync_pulse_width: 4
+          vsync_front_porch: 30
+    peripherals:
+      - ldo_name: ldo_mipi
+      - dsi_name: dsi_display
+
+  - name: lcd_brightness
+    type: custom
+    version: 1.0.0
+    config:
+      i2c_address: 0x45
+      brightness_register: 0x96
+      default_percent: 100
+      scl_speed_hz: 100000
+    peripherals:
+      - name: i2c_master
+
+  - name: lcd_touch
+    type: lcd_touch
+    sub_type: i2c
+    chip: gt911
+    dependencies:
+      espressif/esp_lcd_touch_gt911: "^1.2.1"
+    config:
+      io_i2c_config:
+        lcd_cmd_bits: 16
+        scl_speed_hz: 400000
+      touch_config:
+        x_max: 800
+        y_max: 1280
+        rst_gpio_num: -1
+        int_gpio_num: -1
+        levels:
+          reset: 0
+          interrupt: 0
+        flags:
+          swap_xy: false
+          mirror_x: false
+          mirror_y: false
+    peripherals:
+      - i2c_name: i2c_master
+        # Board Manager expects the shifted addresses for 0x5D and 0x14.
+        i2c_addr: [0xBA, 0x28]
+
+  # The factory camera app opens the optional OV5647 on demand.
+  - name: camera
+    type: camera
+    sub_type: csi
+    init_skip: true
+    config:
+      csi_config:
+        reset_io: -1
+        pwdn_io: -1
+        dont_init_ldo: true
+    peripherals:
+      - i2c_name: i2c_master
+        frequency: 400000
+      - ldo_name: ldo_mipi
+
+  # Applications using the factory assets provide a storage partition.
+  - name: fs_spiffs
+    type: fs_spiffs
+    init_skip: true
+    config:
+      base_path: "/spiffs"
+      partition_label: storage
+      max_files: 5
+      format_if_mount_failed: false
+
+  # One ES8311 at 7-bit address 0x18. The codec control port runs at 100 kHz.
+  - name: audio_dac
+    type: audio_codec
+    chip: es8311
+    config:
+      adc_enabled: false
+      dac_enabled: true
+      sys_cfg:
+        no_mclk: false
+    peripherals:
+      - pa_name: gpio_pa_control
+        active_level: 1
+      - i2s_name: i2s_audio_out
+      - i2c_name: i2c_master
+        address: 0x30
+        frequency: 100000
+
+  - name: audio_adc
+    type: audio_codec
+    chip: es8311
+    config:
+      adc_enabled: true
+      dac_enabled: false
+      sys_cfg:
+        no_mclk: false
+      adc_cfg:
+        digital_mic: false
+        label: [FC, NA]
+    peripherals:
+      - i2s_name: i2s_audio_in
+      - i2c_name: i2c_master
+        address: 0x30
+        frequency: 100000
+
+  # The factory video player mounts the card on demand. The platform BSP
+  # powers the slot 0 I/O through LDO4 and does not toggle a GPIO.
+  - name: fs_sdcard
+    type: fs_fat
+    sub_type: sdmmc
+    init_skip: true
+    config:
+      mount_point: "/sdcard"
+      vfs_config:
+        format_if_mount_failed: false
+        max_files: 5
+        allocation_unit_size: 65536
+      sub_config:
+        slot: SDMMC_HOST_SLOT_0
+        frequency: SDMMC_FREQ_HIGHSPEED
+        bus_width: 4
+        slot_flags: 0
+        pins:
+          clk: 43
+          cmd: 44
+          d0: 39
+          d1: 40
+          d2: 41
+          d3: 42
+          d4: -1
+          d5: -1
+          d6: -1
+          d7: -1
+          cd: -1
+          wp: -1
+        ldo_chan_id: 4
+
+  # ESP32-P4-Platform example 11 uses IP101 with the IDF P4 RMII pin map.
+  - name: ethernet
+    type: ethernet
+    sub_type: emac_rmii
+    chip: ip101
+    dependencies:
+      espressif/ip101:
+        version: "^1.0.0"
+    config:
+      phy_config:
+        phy_addr: 1
+        reset_gpio_num: 51
+      smi_gpio:
+        mdc_num: 31
+        mdio_num: 52
+      clock_config:
+        clock_mode: EMAC_CLK_EXT_IN
+        clock_gpio: 50
+      dataif_gpio:
+        tx_en_num: 49
+        txd0_num: 34
+        txd1_num: 35
+        crs_dv_num: 28
+        rxd0_num: 29
+        rxd1_num: 30
+
+  # ESP-Hosted 2.x settings from the factory C6 profile. Applications
+  # supply the transport and custom-device adapter when Wi-Fi is needed.
+  - name: wireless
+    type: custom
+    chip: esp32c6
+    init_skip: true
+    config:
+      sdio_slot: 1
+      bus_width: 4
+      clock_khz: 40000
+      clk_gpio: 18
+      cmd_gpio: 19
+      d0_gpio: 14
+      d1_gpio: 15
+      d2_gpio: 16
+      d3_gpio: 17
+      reset_gpio: 54
+      reset_pulse_level: 0
