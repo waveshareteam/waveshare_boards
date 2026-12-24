@@ -320,7 +320,7 @@ physical hardware. Test those functions on each matching board revision.
 ### Automatic selection on Touch AMOLED 1.8 and 2.06
 
 Use one board ID per processor. The 1.8 profiles are `esp32_c6_touch_amoled_1_8` and
-`esp32_s3_touch_amoled_1_8`. Both revisions use 368 × 448 pixels. Before the display or touch
+`esp32_s3_touch_amoled_1_8`. Both panel types use 368 × 448 pixels. Before the display or touch
 starts, the shared reset dependency probes 0x15 first, then 0x38 if needed.
 The selection is logged and checked against the address Board Manager actually opens.
 Initialization fails if neither responds or the addresses disagree.
@@ -344,9 +344,32 @@ The [S3 revision probe](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1
 Display and touch share a reset dependency so the first probe follows reset and
 the second consumer reuses the initialized state.
 
-The C6 display and SD card use separate pin assignments on SPI2. Release every
-reference to one before starting the other. S3 uses independent single-line SDMMC.
-Align display updates to 2 × 2 pixel boundaries in the application.
+#### C6 1.8 microSD and display bus
+
+**Starting with 0.4.1, C6 1.8 `fs_sdcard` supports only the shared SPI2 routing below.
+Legacy sockets wired to GPIO11/10/18 are unsupported.**
+The [hardware resources](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8/Resources-And-Documents) list
+[this pin map](https://files.waveshare.net/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-schematic.pdf.pdf)
+as V3. The [product revision notes](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8)
+identify the V3 PCB marking as `V1.2`. V2 and V3 both use CST820, so probing touch
+selects the display and touch drivers only. Check the socket wiring before mounting.
+Leave `fs_sdcard` disabled on boards with legacy routing.
+
+The display and microSD share `spi_display` on GPIO0 for SCK, GPIO1 for MOSI and
+GPIO2 for MISO. The display also uses GPIO3/4 for QSPI. The display and SD
+chip selects are GPIO5 and GPIO6. Both start high before any SPI traffic.
+
+With a card installed at power-up, follow the [ESP-IDF shared bus startup sequence](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/sdspi_share.html).
+Mount the card before sending any display commands or other SPI traffic.
+
+```c
+ESP_ERROR_CHECK(esp_board_manager_init_device_by_name("fs_sdcard"));
+ESP_ERROR_CHECK(esp_board_manager_init_device_by_name("display_lcd"));
+```
+
+Applications without a card can initialize the display directly. `fs_sdcard`
+remains opt-in and a failed mount does not format the card. S3 1.8 continues to
+use independent single-line SDMMC. Align display updates to 2 × 2 pixels in the application.
 
 ### Other touch products
 

@@ -26,6 +26,7 @@
 先按[产品和硬件版本](docs/BOARDS_ZH.md#产品与硬件版本选择)选择配置。下方完整目录列出了所有板卡和设备。
 
 - C6 和 S3 Touch AMOLED 1.8 均在启动时根据触摸地址自动选择显示和触摸驱动。
+- C6 Touch AMOLED 1.8 的 [microSD](docs/BOARDS_ZH.md#c6-18-的-microsd-和显示总线) 仅支持 GPIO0/1/2、片选 GPIO6 的接线。旧版 GPIO11/10/18 接线不兼容。
 - ESP32-P4-Module-DEV-KIT 和 ESP32-P4-WIFI6-DEV-KIT 均选 `esp32_p4_nano`。
 - P4-WIFI6-POE-ETH 使用 C6，P4-WIFI6-DB-POE-ETH 使用 C5。LCD-5 和 5-C 共用 `esp32_p4_wifi6_touch_lcd_5`。
 
@@ -189,7 +190,7 @@ Touch AMOLED 板卡 · [1.8](boards/esp32_c6_touch_amoled_1_8/) · [2.16](boards
 | 开发板 | 芯片 | 设备定义 | 外设定义 |
 | --- | --- | --- | --- |
 | [`esp32_c5_touch_lcd_1_9`](boards/esp32_c5_touch_lcd_1_9/) | ESP32-C5 | `lcd_st7789v2`, `touch_cst816d`, `imu_qmi8658`, `tf_card`, `bat_axp2602` | `i2c_master`, `spi_tf`, `gpio_boot`, `gpio_power_key`, `ledc_backlight`, `gpio_touch_reset`, `gpio_touch_int`, `gpio_imu_int`, `gpio_axp_int` |
-| [`esp32_c6_touch_amoled_1_8`](boards/esp32_c6_touch_amoled_1_8/) | ESP32-C6 | `gpio_expander`, `display_touch_reset`, `display_lcd`, `lcd_touch`, `audio_pa`, `audio_dac`, `audio_adc`, `fs_sdcard` | `i2c_master`, `spi_display`, `spi_sdcard`, `i2s_audio_out`, `i2s_audio_in` |
+| [`esp32_c6_touch_amoled_1_8`](boards/esp32_c6_touch_amoled_1_8/) | ESP32-C6 | `gpio_expander`, `display_touch_reset`, `display_lcd`, `lcd_touch`, `audio_pa`, `audio_dac`, `audio_adc`, `fs_sdcard` | `i2c_master`, `spi_display`, `i2s_audio_out`, `i2s_audio_in` |
 | [`esp32_c6_touch_amoled_2_06`](boards/esp32_c6_touch_amoled_2_06/) | ESP32-C6 | `display_lcd`, `lcd_touch` | `i2c_master`, `spi_display` |
 | [`esp32_c6_touch_amoled_2_16`](boards/esp32_c6_touch_amoled_2_16/) | ESP32-C6 | `axp2101_power_manager`, `display_lcd`, `lcd_touch`, `audio_dac`, `audio_adc`, `fs_sdcard`, `fs_spiffs`, `imu_qmi8658`, `rtc_pcf85063a` | `i2c_master`, `spi_display`, `i2s_audio_out`, `i2s_audio_in` |
 | [`esp32_p4_core_dev_kit`](boards/esp32_p4_core_dev_kit/) | ESP32-P4 | `display_lcd`, `lcd_brightness`, `lcd_touch`, `camera`, `fs_spiffs` | `i2c_master`, `ldo_mipi`, `dsi_display` |

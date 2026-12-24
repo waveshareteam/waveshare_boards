@@ -74,6 +74,25 @@ class ProfileTests(unittest.TestCase):
             if chip == "s3":
                 self.assertIn("display_touch_reset", dev["axp2101_power_manager"]["depends_on"])
 
+    def test_c6_amoled_1_8_shares_spi2_with_sd(self):
+        model = "c6_touch_amoled_1_8"
+        peripherals = yaml.safe_load(read(model, "board_peripherals.yaml"))["peripherals"]
+        buses = [p for p in peripherals if p["type"] == "spi"]
+        self.assertEqual(1, len(buses))
+        spi = buses[0]
+        bus = spi["config"]["spi_bus_config"]
+        self.assertEqual("SPI2_HOST", bus["spi_port"])
+        self.assertEqual((0, 1, 2, 3, 4), (bus["sclk_io_num"], bus["mosi_io_num"],
+                                          bus["miso_io_num"], bus["quadwp_io_num"], bus["quadhd_io_num"]))
+        dev = devices(model)
+        lcd, sd = dev["display_lcd"], dev["fs_sdcard"]
+        for device in (lcd, sd):
+            self.assertEqual([{"spi_name": spi["name"]}], device["peripherals"])
+        self.assertEqual(5, lcd["config"]["io_spi_config"]["cs_gpio_num"])
+        self.assertEqual(6, sd["config"]["sub_config"]["cs_gpio_num"])
+        self.assertTrue(sd["init_skip"])
+        self.assertFalse(sd["config"]["vfs_config"]["format_if_mount_failed"])
+
     def test_round_amoled_panels_and_codec_addresses(self):
         for model, size, panel in (("c6_touch_amoled_2_16", 480, "sh8601"),
                                    ("s3_touch_amoled_1_75", 466, "co5300")):

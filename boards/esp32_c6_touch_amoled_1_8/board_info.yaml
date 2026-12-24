@@ -1,5 +1,5 @@
 board: esp32_c6_touch_amoled_1_8
 chip: esp32c6
-version: 1.0.0
-description: "ESP32-C6-Touch-AMOLED-1.8 with automatic SH8601/FT5x06 or CO5300/CST820 selection"
+version: 1.0.1
+description: "ESP32-C6-Touch-AMOLED-1.8 with automatic panel selection and shared SPI2 microSD (GPIO0/1/2, CS6 only)"
 manufacturer: Waveshare
