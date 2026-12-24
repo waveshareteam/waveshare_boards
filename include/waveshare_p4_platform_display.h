@@ -6,6 +6,7 @@
 
 #if __has_include("esp_lcd_jd9365.h")
 #include "esp_lcd_jd9365.h"
+#include "waveshare_p4_platform_brightness.h"
 
 // 10.1-DSI-TOUCH-A uses the Waveshare JD9365 driver's default command table.
 static inline esp_err_t waveshare_p4_platform_new_panel(esp_lcd_dsi_bus_handle_t bus,
@@ -33,15 +34,24 @@ static inline esp_err_t waveshare_p4_platform_new_panel(esp_lcd_dsi_bus_handle_t
         .vendor_config = &vendor,
     };
 
-    // The panel driver uses i2c_bus to program 0x45 during creation. Let it
-    // reuse Board Manager's I2C1 even when the LCD is the first device opened.
-    void *i2c = NULL;
-    esp_err_t ret = esp_board_periph_ref_handle(ESP_BOARD_PERIPH_NAME_I2C_MASTER, &i2c);
+    // The brightness dependency holds I2C1 while the JD9365 constructor
+    // programs the power controller. It writes 0xff to register 0x96 on
+    // every creation, even when the brightness device is already active.
+    void *backlight = NULL;
+    esp_err_t ret = esp_board_device_get_handle("lcd_brightness", &backlight);
     if (ret != ESP_OK) {
         return ret;
     }
     ret = esp_lcd_new_panel_jd9365(handles->io_handle, &panel, &handles->panel_handle);
-    esp_board_periph_unref_handle(ESP_BOARD_PERIPH_NAME_I2C_MASTER);
-    return ret;
+    if (ret != ESP_OK) {
+        return ret;
+    }
+    int percent;
+    ret = waveshare_p4_platform_get_brightness(backlight, &percent);
+    if (ret != ESP_OK) {
+        return ret;
+    }
+    // On error the Board Manager DSI factory caller releases the panel.
+    return waveshare_p4_platform_set_brightness(backlight, percent);
 }
 #endif

@@ -5,6 +5,7 @@ devices:
     type: display_lcd
     sub_type: dsi
     chip: jd9365
+    depends_on: [lcd_brightness]
     dependencies:
       waveshare/esp_lcd_jd9365: "^2.0.1"
     config:

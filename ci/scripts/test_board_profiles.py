@@ -46,6 +46,7 @@ class ProfileTests(unittest.TestCase):
             with self.subTest(board=board):
                 dev = devices(f"p4_{board}")
                 self.assertEqual("jd9365", dev["display_lcd"]["chip"])
+                self.assertIn("lcd_brightness", dev["display_lcd"]["depends_on"])
                 self.assertEqual(board in ("eth", "wifi6_poe_eth"), "ethernet" in dev)
                 for name in ("audio_dac", "audio_adc", "fs_sdcard"):
                     self.assertEqual(board != "core_dev_kit", name in dev)
