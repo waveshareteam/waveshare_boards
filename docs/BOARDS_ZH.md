@@ -272,7 +272,7 @@ PSRAM、显示颜色、触摸坐标、音频或 SD 实机功能已经验证，�
 ### Touch AMOLED 1.8 和 2.06 自动识别
 
 每种主控只需一个板名。1.8 使用 `esp32_c6_touch_amoled_1_8` 或 `esp32_s3_touch_amoled_1_8`，
-两版分辨率均为 368 × 448。首次使用显示或触摸前，板包释放复位并先探测 0x15，再按需探测 0x38。
+两种屏幕的分辨率均为 368 × 448。首次使用显示或触摸前，板包释放复位并先探测 0x15，再按需探测 0x38。
 板包按下表选择配套驱动，记录识别结果，并核对 Board Manager 实际打开的触摸地址。
 两个地址都无应答或地址不一致时，初始化报错。表中使用 7 位地址，YAML 中的对应值为 0x2A 和 0x70。
 
@@ -293,9 +293,15 @@ PSRAM、显示颜色、触摸坐标、音频或 SD 实机功能已经验证，�
 
 #### C6 1.8 的 microSD 和显示总线
 
-C6 1.8 的两个版本都按[更新后的 SD-CARD 接线](https://files.waveshare.net/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-schematic.pdf.pdf)使用同一个 `spi_display` 外设。
-SPI2 的 SCK、MOSI 和 MISO 分别为 GPIO0、GPIO1 和 GPIO2。显示另用 GPIO3/4 传输 QSPI 数据。
-显示片选为 GPIO5，SD 片选为 GPIO6。板包在首次通信前将两个片选都置高。
+**从 0.4.1 起，C6 1.8 的 `fs_sdcard` 仅支持以下共用 SPI2 的接线。旧卡槽接线 GPIO11/10/18 不兼容。**
+[硬件资源页](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8/Resources-And-Documents)将[这份接线图](https://files.waveshare.net/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-schematic.pdf.pdf)列为 V3。
+按[产品版本说明](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8)，V3 的 PCB 丝印为 `V1.2`。
+V2 和 V3 都使用 CST820。触摸探测只选择显示和触摸驱动，不能识别卡槽接线。
+使用 SD 卡前请核对引脚，旧接线请勿挂载 `fs_sdcard`。
+
+显示和 microSD 共同引用 `spi_display`，SCK、MOSI、MISO 分别为 GPIO0、GPIO1、GPIO2。
+显示另用 GPIO3/4 传输 QSPI 数据。显示片选为 GPIO5，SD 片选为 GPIO6。
+板包在首次通信前将两个片选都置高。
 
 插卡上电且应用需要读卡时，请按 [ESP-IDF 的共享总线启动顺序](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/sdspi_share.html)
 先挂载 SD 卡，再初始化显示。下面的调用放在应用初始化其他 SPI 设备之前。

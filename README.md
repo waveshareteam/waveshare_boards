@@ -28,6 +28,7 @@ Choose the [product and hardware revision](docs/BOARDS.md#product-and-revision-s
 The full catalog below lists every board and device.
 
 - C6 and S3 Touch AMOLED 1.8 automatically select both drivers from the touch address at startup.
+- C6 Touch AMOLED 1.8 [microSD](docs/BOARDS.md#c6-18-microsd-and-display-bus) supports only GPIO0/1/2 with CS on GPIO6. Legacy GPIO11/10/18 routing is unsupported.
 - Both ESP32-P4-Module-DEV-KIT and ESP32-P4-WIFI6-DEV-KIT use `esp32_p4_nano`.
 - P4-WIFI6-POE-ETH uses C6 and P4-WIFI6-DB-POE-ETH uses C5. LCD-5 and 5-C share `esp32_p4_wifi6_touch_lcd_5`.
 

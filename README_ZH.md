@@ -26,6 +26,7 @@
 先按[产品和硬件版本](docs/BOARDS_ZH.md#产品与硬件版本选择)选择配置。下方完整目录列出了所有板卡和设备。
 
 - C6 和 S3 Touch AMOLED 1.8 均在启动时根据触摸地址自动选择显示和触摸驱动。
+- C6 Touch AMOLED 1.8 的 [microSD](docs/BOARDS_ZH.md#c6-18-的-microsd-和显示总线) 仅支持 GPIO0/1/2、片选 GPIO6 的接线。旧版 GPIO11/10/18 接线不兼容。
 - ESP32-P4-Module-DEV-KIT 和 ESP32-P4-WIFI6-DEV-KIT 均选 `esp32_p4_nano`。
 - P4-WIFI6-POE-ETH 使用 C6，P4-WIFI6-DB-POE-ETH 使用 C5。LCD-5 和 5-C 共用 `esp32_p4_wifi6_touch_lcd_5`。
 

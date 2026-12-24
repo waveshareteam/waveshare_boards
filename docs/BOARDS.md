@@ -320,7 +320,7 @@ physical hardware. Test those functions on each matching board revision.
 ### Automatic selection on Touch AMOLED 1.8 and 2.06
 
 Use one board ID per processor. The 1.8 profiles are `esp32_c6_touch_amoled_1_8` and
-`esp32_s3_touch_amoled_1_8`. Both revisions use 368 × 448 pixels. Before the display or touch
+`esp32_s3_touch_amoled_1_8`. Both panel types use 368 × 448 pixels. Before the display or touch
 starts, the shared reset dependency probes 0x15 first, then 0x38 if needed.
 The selection is logged and checked against the address Board Manager actually opens.
 Initialization fails if neither responds or the addresses disagree.
@@ -346,8 +346,16 @@ the second consumer reuses the initialized state.
 
 #### C6 1.8 microSD and display bus
 
-Both C6 1.8 revisions use one `spi_display` peripheral according to the
-[updated SD-CARD wiring](https://files.waveshare.net/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-schematic.pdf.pdf). SPI2 uses GPIO0 for SCK, GPIO1 for MOSI and
+**Starting with 0.4.1, C6 1.8 `fs_sdcard` supports only the shared SPI2 routing below.
+Legacy sockets wired to GPIO11/10/18 are unsupported.**
+The [hardware resources](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8/Resources-And-Documents) list
+[this pin map](https://files.waveshare.net/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-schematic.pdf.pdf)
+as V3. The [product revision notes](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8)
+identify the V3 PCB marking as `V1.2`. V2 and V3 both use CST820, so probing touch
+selects the display and touch drivers only. Check the socket wiring before mounting.
+Leave `fs_sdcard` disabled on boards with legacy routing.
+
+The display and microSD share `spi_display` on GPIO0 for SCK, GPIO1 for MOSI and
 GPIO2 for MISO. The display also uses GPIO3/4 for QSPI. The display and SD
 chip selects are GPIO5 and GPIO6. Both start high before any SPI traffic.
 

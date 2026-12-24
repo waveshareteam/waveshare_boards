@@ -11,7 +11,7 @@ peripherals:
       glitch_count: 7
       intr_priority: 0
 
-  # Both hardware revisions share CLK/D0/D1 with the microSD slot.
+  # Support only the microSD wiring that shares CLK/D0/D1 with the display.
   - name: spi_display
     type: spi
     role: master
