@@ -352,6 +352,7 @@ Align display updates to 2 × 2 pixel boundaries in the application.
 | [P4 WIFI6 Touch LCD 5 and 5-C](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-5/tree/8f7f3fc60c31701c4382f3adf60da64c1ed06dd1/examples/esp-idf) | `esp32_p4_wifi6_touch_lcd_5` | HX8394 V1, 720 × 1280, 58 MHz. Enable brightness from the application after startup at 0%. Start the 5-C kit's OV5647 on demand. |
 
 For C6 2.16, ALDO4 follows the [ESP-IDF setup](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/6dfe9e55d7ebbb6dc0de0176feb063bc9b04c69d/bsp/esp32_c6_touch_amoled_2_16/esp32_c6_touch_amoled_2_16.c#L198-L254) at 1.8 V.
+The product's [precharge settings](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.16/blob/3f93d0b53cb62877e54ab5aea8c53f8caed9ef4d/examples/arduino/libraries/XPowersLib/src/XPowersAXP2101.tpp#L50-L60) span codes 0 to 8. To restore the 50 mA factory setting, initialization checks the full low nibble of register `0x61` while preserving the upper bits. For example, `0xA6` becomes `0xA2`.
 The old BSP passed seven-bit addresses directly to a control interface that shifts right.
 Following the [product audio example](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.16/blob/3f93d0b53cb62877e54ab5aea8c53f8caed9ef4d/examples/arduino/07_Audio_Test/src/codec_board/codec_init.c#L413-L477) and [driver](https://github.com/espressif/esp-audio-dev/blob/233e5e51fd0f753eca59e9603dfcc01a68cc505f/esp_codec_dev/platform/audio_codec_ctrl_i2c.c#L38-L43),
 the pack supplies 0x30 and 0x80 so ES8311 and ES7210 receive transactions at

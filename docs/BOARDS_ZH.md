@@ -302,6 +302,7 @@ S3 使用独立单线 SDMMC。显示刷新区域按原软件在应用层进行 2
 | [P4 WIFI6 Touch LCD 5 和 5-C](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-5/tree/8f7f3fc60c31701c4382f3adf60da64c1ed06dd1/examples/esp-idf) | `esp32_p4_wifi6_touch_lcd_5` | HX8394 V1，720 × 1280，58 MHz。初始背光为 0%，应用点亮背光。5-C 套装按需初始化 OV5647。 |
 
 C6 2.16 的 ALDO4 采用 [ESP-IDF 初始化值](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/6dfe9e55d7ebbb6dc0de0176feb063bc9b04c69d/bsp/esp32_c6_touch_amoled_2_16/esp32_c6_touch_amoled_2_16.c#L198-L254) 1.8 V。
+产品[预充电流枚举](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.16/blob/3f93d0b53cb62877e54ab5aea8c53f8caed9ef4d/examples/arduino/libraries/XPowersLib/src/XPowersAXP2101.tpp#L50-L60)覆盖 0 到 8。为恢复原厂 50 mA 设置，初始化会校验寄存器 `0x61` 的完整低四位，保留高四位。例如 `0xA6` 应变为 `0xA2`。
 旧 BSP 直接把 7 位地址传给会右移一位的控制接口。[产品音频示例](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.16/blob/3f93d0b53cb62877e54ab5aea8c53f8caed9ef4d/examples/arduino/07_Audio_Test/src/codec_board/codec_init.c#L413-L477)
 和[驱动](https://github.com/espressif/esp-audio-dev/blob/233e5e51fd0f753eca59e9603dfcc01a68cc505f/esp_codec_dev/platform/audio_codec_ctrl_i2c.c#L38-L43)采用带读写位的地址。板包填写 0x30 和 0x80，使 ES8311 和 ES7210
 实际使用 0x18 和 0x40。实机需确认电源轨、I2C 应答与音频录放。

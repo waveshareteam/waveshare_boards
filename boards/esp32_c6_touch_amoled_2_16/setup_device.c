@@ -72,7 +72,8 @@ static esp_err_t pmu_configure(i2c_master_dev_handle_t pmu)
         {0x95, 0x1f, 0x0d},  // ALDO4, 1.8 V
         {0x80, 0x01, 0x01},  // Enable DCDC1
         {AXP2101_LDO_ENABLE, 0x09, 0x09},  // Enable ALDO1 and ALDO4
-        {0x61, 0x03, 0x02},  // Precharge, 50 mA
+        // The product's precharge enum spans 0..8. Replace a stale 0x6 as well as 0x0.
+        {0x61, 0x0f, 0x02},  // Precharge, 50 mA
         {0x62, 0x1f, 0x0b},  // Charge current, 500 mA
         {0x63, 0x0f, 0x02},  // Termination, 50 mA
         {0x30, 0x03, 0x01},  // Battery voltage ADC
