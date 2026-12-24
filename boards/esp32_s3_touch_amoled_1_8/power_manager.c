@@ -13,6 +13,7 @@
 #include "gen_board_device_custom.h"
 #include "esp_io_expander.h"
 #include "power_manager.h"
+#include "../../include/waveshare_amoled_1_8_expander.h"
 
 static const char *TAG = "CUSTOM_POWER_MANAGER";
 
@@ -307,14 +308,12 @@ int power_manager_init(void *config, int cfg_size, void **device_handle)
         return ESP_ERR_INVALID_ARG;
     }
 
-    esp_err_t err = ESP_OK;
-
-    err = esp_board_periph_init(power_manager_cfg->peripheral_name);
+    uint16_t touch_address;
+    esp_err_t err = waveshare_amoled_1_8_touch_address(&touch_address);
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "Failed to init power_manager peripheral");
         return err;
     }
-
+    // The reset dependency already owns the expander and its I2C bus.
     i2c_master_bus_handle_t i2c_master_handle = NULL;
     err = esp_board_periph_get_handle(power_manager_cfg->peripheral_name, (void **)&i2c_master_handle);
     if (err != ESP_OK) {
@@ -338,6 +337,13 @@ int power_manager_init(void *config, int cfg_size, void **device_handle)
         ESP_LOGE(TAG, "Failed to add AXP2101 device to I2C bus");
         free(handle);
         return err;
+    }
+
+    // Preserve battery telemetry without applying the legacy board's
+    // rail and charger settings to the CO5300 revision.
+    if (touch_address == ESP_LCD_TOUCH_IO_I2C_CST816S_ADDRESS) {
+        *device_handle = handle;
+        return ESP_OK;
     }
 
     uint8_t data[2];

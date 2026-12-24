@@ -11,7 +11,6 @@
 boards/
   esp32_c5_touch_lcd_1_9/
   esp32_c6_touch_amoled_1_8/
-  esp32_c6_touch_amoled_1_8_v2/
   esp32_c6_touch_amoled_2_06/
   esp32_c6_touch_amoled_2_16/
   esp32_p4_core_dev_kit/
@@ -41,7 +40,6 @@ boards/
   esp32_s3_touch_amoled_1_75/
   esp32_s3_touch_amoled_1_75c/
   esp32_s3_touch_amoled_1_8/
-  esp32_s3_touch_amoled_1_8_v2/
   esp32_s3_touch_amoled_2_06/
   esp32_s3_touch_amoled_2_16/
   esp32_s3_touch_lcd_1_69/
@@ -249,7 +247,7 @@ AXP2101 实现继续随板卡维护，因为 1.8 的初始化还涉及 GPIO 扩�
 | 型号 | I2C SDA / SCL | QSPI 时钟 / CS / 数据 0–3 | LCD 复位 | 触摸复位 / 中断 | 音频 MCLK | SD CLK / CMD / D0 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1.75C | 15 / 14 | 38 / 12 / 4, 5, 6, 7 | 1 | 2 / 11 | 16 | 未声明 |
-| 1.8 V1 | 15 / 14 | 11 / 12 / 4, 5, 6, 7 | 扩展器 0 | 扩展器 2 / 21 | 16 | 2 / 1 / 3 |
+| 1.8 | 15 / 14 | 11 / 12 / 4, 5, 6, 7 | 扩展器 0 | 扩展器 2 / 21 | 16 | 2 / 1 / 3 |
 | 2.16 | 15 / 14 | 38 / 12 / 4, 5, 6, 7 | 39 | 40 / 11 | 42 | 2 / 1 / 3 |
 
 1.8 的显示电源使能为 TCA9554 引脚 1。三个配置均使用 7 位地址为 `0x34` 的 AXP2101。
@@ -271,19 +269,26 @@ PSRAM、显示颜色、触摸坐标、音频或 SD 实机功能已经验证，�
 
 ## 产品与硬件版本选择
 
-### Touch AMOLED 1.8
+### Touch AMOLED 1.8 和 2.06 自动识别
 
-按产品标签选择硬件版本。两个版本均为 368 × 448，使用不同的显示指令、触摸芯片和地址。
-选择板卡时指定版本，运行时不会自动切换。
+每种主控只需一个板名。1.8 使用 `esp32_c6_touch_amoled_1_8` 或 `esp32_s3_touch_amoled_1_8`，
+两版分辨率均为 368 × 448。首次使用显示或触摸前，板包释放复位并先探测 0x15，再按需探测 0x38。
+板包按下表选择配套驱动，记录识别结果，并核对 Board Manager 实际打开的触摸地址。
+两个地址都无应答或地址不一致时，初始化报错。表中使用 7 位地址，YAML 中的对应值为 0x2A 和 0x70。
 
-| 芯片 | V1，SH8601 和 FT5x06 系列驱动 | V2，CO5300 和 CST820 |
+| 触摸地址 | 1.8 显示和触摸 | 2.06 触摸 |
 | --- | --- | --- |
-| C6 | `esp32_c6_touch_amoled_1_8` | `esp32_c6_touch_amoled_1_8_v2` |
-| S3 | `esp32_s3_touch_amoled_1_8` | `esp32_s3_touch_amoled_1_8_v2` |
+| 0x15 | CO5300，X 偏移 16，CST820 使用 CST816S 驱动 | CST820B 使用 CST816S 驱动 |
+| 0x38 | SH8601，X 偏移 0，FT5x06 系列驱动 | FT6146 使用 FT5x06 驱动 |
 
-V2 使用 CST816S 兼容驱动，触摸地址为 0x15，显示 X 偏移 16 像素。
-[原 C6 驱动](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/fb1948e5d82a6b979b2a410f8680f6600e9e8723/bsp/esp32_c6_touch_amoled_1_8/esp32_c6_touch_amoled_1_8.c#L160-L197) 的 TCA9554 P4/P5 拉低 200 ms 后释放，再等 200 ms。
-[S3 V2 例程](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.8/blob/01fd3200370a4417b257e8a4c185a04ef931342a/examples/esp-idf/90_axp2101_pmu/components/board_variant/board_variant.c#L19-L71) 保持 P7 高电平，P0/P1/P2 拉低 20 ms 后释放，等待 150 ms。
+2.06 选 `esp32_c6_touch_amoled_2_06` 或 `esp32_s3_touch_amoled_2_06`。两个触摸版本
+共用 CO5300 的 410 × 502 显示配置、SH8601 驱动接口和 X 偏移 22。触摸地址只用于选触摸驱动。
+
+1.8 的 S3 配置保留 AXP2101 电池状态接口。只有识别为 SH8601 版时才应用原有电源轨和充电初始化。
+两个版本均使用产品示例的 I2C1 与 I2S1，音频初始为 22050 Hz 单声道，SD 卡改为按需挂载。
+
+[原 C6 驱动](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/fb1948e5d82a6b979b2a410f8680f6600e9e8723/bsp/esp32_c6_touch_amoled_1_8/esp32_c6_touch_amoled_1_8.c#L160-L220) 的 TCA9554 P4/P5 拉低 200 ms 后释放，再等 200 ms。
+[S3 版型识别例程](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.8/blob/01fd3200370a4417b257e8a4c185a04ef931342a/examples/esp-idf/90_axp2101_pmu/components/board_variant/board_variant.c#L19-L118) 保持 P7 高电平，P0/P1/P2 拉低 20 ms 后释放，等待 150 ms。
 显示与触摸引用同一复位设备，首次探测前复位，第二个使用者复用已初始化的状态。
 
 C6 的显示与 SD 卡使用同一 SPI2 主机的不同引脚。先释放一个设备的全部引用，再初始化另一个。

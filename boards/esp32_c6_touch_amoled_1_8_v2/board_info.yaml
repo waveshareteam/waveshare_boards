@@ -1,5 +1,0 @@
-board: esp32_c6_touch_amoled_1_8_v2
-chip: esp32c6
-version: 1.0.0
-description: "ESP32-C6-Touch-AMOLED-1.8 V2 with CO5300 display and CST820 touch"
-manufacturer: "Waveshare"

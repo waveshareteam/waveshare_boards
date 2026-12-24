@@ -12,7 +12,7 @@
 每次运行从组件库解析根清单允许的最低和最高稳定版 Board Manager，去重后分别编译。
 当前最低版本为 **0.7.5**。组件库查询失败或任意目标生成、编译失败都会阻止检查通过。
 
-每个 Board Manager 版本覆盖 39 个配置，包括 C5 1 个、C6 4 个、S3 14 个、P4 19 个和 S31 1 个。
+每个 Board Manager 版本覆盖 37 个配置，包括 C5 1 个、C6 3 个、S3 13 个、P4 19 个和 S31 1 个。
 S31 从 [v6.1.1 的支持目标列表](https://github.com/espressif/esp-idf/blob/v6.1.1/tools/idf_py_actions/constants.py)中即可找到。
 所有目标使用相同的 ESP-IDF、Component Manager 和 esp-bmgr-assist，具体版本以清单为准。
 

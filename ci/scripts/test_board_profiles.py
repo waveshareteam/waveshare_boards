@@ -57,21 +57,21 @@ class ProfileTests(unittest.TestCase):
 
     def test_amoled_revision_and_reset_order(self):
         for chip, mask, hold, settle in (("c6", 0x30, 200, 200), ("s3", 0x07, 20, 150)):
-            for suffix, panel, touch in (("", "sh8601", "ft5x06"), ("_v2", "co5300", "cst820")):
-                model = f"{chip}_touch_amoled_1_8{suffix}"
-                with self.subTest(model=model):
-                    dev = devices(model)
-                    self.assertEqual(panel, dev["display_lcd"]["chip"])
-                    self.assertEqual(touch, dev["lcd_touch"]["chip"])
-                    if chip == "c6" or suffix:
-                        reset = dev["display_touch_reset"]["config"]
-                        self.assertEqual((mask, hold, settle),
-                                         (reset["pin_mask"], reset["hold_ms"], reset["settle_ms"]))
-                        for name in ("display_lcd", "lcd_touch"):
-                            self.assertIn("display_touch_reset", dev[name]["depends_on"])
-                        self.assertTrue(dev["fs_sdcard"]["init_skip"])
-                        address = dev["lcd_touch"]["peripherals"][0]["i2c_addr"]
-                        self.assertEqual([0x2A if suffix else 0x70], address)
+            model = f"{chip}_touch_amoled_1_8"
+            self.assertFalse((BOARDS / f"esp32_{model}_v2").exists())
+            dev = devices(model)
+            reset = dev["display_touch_reset"]["config"]
+            self.assertEqual((mask, hold, settle), (reset["pin_mask"], reset["hold_ms"], reset["settle_ms"]))
+            for name in ("display_lcd", "lcd_touch"):
+                self.assertIn("display_touch_reset", dev[name]["depends_on"])
+            self.assertTrue(dev["fs_sdcard"]["init_skip"])
+            self.assertEqual([0x2A, 0x70], dev["lcd_touch"]["peripherals"][0]["i2c_addr"])
+            panels = {key.split("/")[-1] for key in dev["display_lcd"]["dependencies"]}
+            self.assertEqual({"esp_lcd_co5300", "esp_lcd_sh8601"}, panels)
+            self.assertEqual({"espressif/esp_lcd_touch_cst816s", "espressif/esp_lcd_touch_ft5x06"},
+                             set(dev["lcd_touch"]["dependencies"]))
+            if chip == "s3":
+                self.assertIn("display_touch_reset", dev["axp2101_power_manager"]["depends_on"])
 
     def test_round_amoled_panels_and_codec_addresses(self):
         for model, size, panel in (("c6_touch_amoled_2_16", 480, "sh8601"),

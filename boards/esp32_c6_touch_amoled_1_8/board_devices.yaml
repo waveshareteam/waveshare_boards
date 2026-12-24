@@ -24,13 +24,14 @@ devices:
       settle_ms: 200
 
   - name: display_lcd
-    chip: sh8601
+    chip: sh8601_co5300
     type: display_lcd
     sub_type: spi
     depends_on: [display_touch_reset]
     version: default
     dependencies:
       waveshare/esp_lcd_sh8601: "^2"
+      espressif/esp_lcd_co5300: "^2.0.3"
     config:
       x_max: 368
       y_max: 448
@@ -55,13 +56,14 @@ devices:
       - spi_name: spi_display
 
   - name: lcd_touch
-    chip: ft5x06
+    chip: ft5x06_cst820
     type: lcd_touch
     sub_type: i2c
     depends_on: [display_touch_reset]
     version: default
     dependencies:
       espressif/esp_lcd_touch_ft5x06: "^1.1.1"
+      espressif/esp_lcd_touch_cst816s: "^1.1.2"
     config:
       io_i2c_config:
         lcd_cmd_bits: 8
@@ -82,7 +84,7 @@ devices:
           mirror_y: false
     peripherals:
       - i2c_name: i2c_master
-        i2c_addr: [0x70]
+        i2c_addr: [0x2A, 0x70]
 
   # TCA9554 P7 is active high and is enabled only for an audio session.
   - name: audio_pa

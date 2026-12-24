@@ -13,7 +13,7 @@ Each run queries the registry for the oldest and newest stable Board Manager rel
 allowed by the manifest, with a minimum of **0.7.5**. Identical versions run once.
 A failed registry query, generation step or build fails the checks.
 
-Each Board Manager version covers 39 profiles across C5 (1), C6 (4), S3 (14),
+Each Board Manager version covers 37 profiles across C5 (1), C6 (3), S3 (13),
 P4 (19) and S31 (1). ESP-IDF [lists S31 as supported in v6.1.1](https://github.com/espressif/esp-idf/blob/v6.1.1/tools/idf_py_actions/constants.py).
 All targets use the same pins for ESP-IDF, Component Manager and esp-bmgr-assist.
 

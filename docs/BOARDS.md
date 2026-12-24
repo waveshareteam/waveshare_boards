@@ -11,7 +11,6 @@ is `waveshare/waveshare_boards`. Keep all definitions in:
 boards/
   esp32_c5_touch_lcd_1_9/
   esp32_c6_touch_amoled_1_8/
-  esp32_c6_touch_amoled_1_8_v2/
   esp32_c6_touch_amoled_2_06/
   esp32_c6_touch_amoled_2_16/
   esp32_p4_core_dev_kit/
@@ -41,7 +40,6 @@ boards/
   esp32_s3_touch_amoled_1_75/
   esp32_s3_touch_amoled_1_75c/
   esp32_s3_touch_amoled_1_8/
-  esp32_s3_touch_amoled_1_8_v2/
   esp32_s3_touch_amoled_2_06/
   esp32_s3_touch_amoled_2_16/
   esp32_s3_touch_lcd_1_69/
@@ -294,7 +292,7 @@ are BCLK 9, WS 45, DOUT 8, DIN 10, and amplifier enable 46.
 | Model | I2C SDA / SCL | QSPI clock / CS / data 0–3 | LCD reset | Touch reset / interrupt | Audio MCLK | SD CLK / CMD / D0 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1.75C | 15 / 14 | 38 / 12 / 4, 5, 6, 7 | 1 | 2 / 11 | 16 | Not declared |
-| 1.8 V1 | 15 / 14 | 11 / 12 / 4, 5, 6, 7 | Expander 0 | Expander 2 / 21 | 16 | 2 / 1 / 3 |
+| 1.8 | 15 / 14 | 11 / 12 / 4, 5, 6, 7 | Expander 0 | Expander 2 / 21 | 16 | 2 / 1 / 3 |
 | 2.16 | 15 / 14 | 38 / 12 / 4, 5, 6, 7 | 39 | 40 / 11 | 42 | 2 / 1 / 3 |
 
 The 1.8 display power enable is TCA9554 pin 1. All three profiles use the AXP2101
@@ -319,19 +317,30 @@ physical hardware. Test those functions on each matching board revision.
 
 ## Product and revision selection
 
-### Touch AMOLED 1.8
+### Automatic selection on Touch AMOLED 1.8 and 2.06
 
-Select the revision printed on the product. Both revisions use 368 × 448 pixels.
-The selected profile determines the panel commands, touch controller and address at build time.
+Use one board ID per processor. The 1.8 profiles are `esp32_c6_touch_amoled_1_8` and
+`esp32_s3_touch_amoled_1_8`. Both revisions use 368 × 448 pixels. Before the display or touch
+starts, the shared reset dependency probes 0x15 first, then 0x38 if needed.
+The selection is logged and checked against the address Board Manager actually opens.
+Initialization fails if neither responds or the addresses disagree.
+The table uses seven-bit addresses. The corresponding YAML values are 0x2A and 0x70.
 
-| Chip | V1 with SH8601 and FT5x06 family driver | V2 with CO5300 and CST820 |
+| Touch address | 1.8 display and touch | 2.06 touch |
 | --- | --- | --- |
-| C6 | `esp32_c6_touch_amoled_1_8` | `esp32_c6_touch_amoled_1_8_v2` |
-| S3 | `esp32_s3_touch_amoled_1_8` | `esp32_s3_touch_amoled_1_8_v2` |
+| 0x15 | CO5300, X offset 16, CST820 via CST816S | CST820B via CST816S |
+| 0x38 | SH8601, X offset 0, FT5x06 family | FT6146 via FT5x06 |
 
-V2 uses the CST816S-compatible driver at 0x15 and a 16-pixel panel X offset.
-The [C6 driver](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/fb1948e5d82a6b979b2a410f8680f6600e9e8723/bsp/esp32_c6_touch_amoled_1_8/esp32_c6_touch_amoled_1_8.c#L160-L197) holds TCA9554 P4/P5 low for 200 ms and waits 200 ms after release.
-The [S3 V2 example](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.8/blob/01fd3200370a4417b257e8a4c185a04ef931342a/examples/esp-idf/90_axp2101_pmu/components/board_variant/board_variant.c#L19-L71) keeps P7 high, holds P0/P1/P2 low for 20 ms and waits 150 ms.
+For 2.06, select `esp32_c6_touch_amoled_2_06` or `esp32_s3_touch_amoled_2_06`. Both touch
+variants use the same 410 × 502 CO5300 setup, SH8601 driver interface and X offset 22.
+The address only selects the touch driver on these models.
+
+The 1.8 S3 profile keeps the AXP2101 battery status interface. Only the SH8601 revision runs
+the legacy rail and charger initialization. Both revisions follow the product examples for
+I2C1, I2S1 and initial 22050 Hz mono audio. Mount SD on demand.
+
+The [C6 driver](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/fb1948e5d82a6b979b2a410f8680f6600e9e8723/bsp/esp32_c6_touch_amoled_1_8/esp32_c6_touch_amoled_1_8.c#L160-L220) holds TCA9554 P4/P5 low for 200 ms and waits 200 ms after release.
+The [S3 revision probe](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.8/blob/01fd3200370a4417b257e8a4c185a04ef931342a/examples/esp-idf/90_axp2101_pmu/components/board_variant/board_variant.c#L19-L118) keeps P7 high, holds P0/P1/P2 low for 20 ms and waits 150 ms.
 Display and touch share a reset dependency so the first probe follows reset and
 the second consumer reuses the initialized state.
 
