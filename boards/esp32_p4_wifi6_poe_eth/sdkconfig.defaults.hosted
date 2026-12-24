@@ -1,0 +1,5 @@
+# Optional factory defaults for applications using esp_wifi_remote 1.6.x
+# and esp_hosted 2.x. This preset selects the slot 1 C6 wiring in Kconfig.
+CONFIG_SLAVE_IDF_TARGET_ESP32C6=y
+CONFIG_ESP_HOSTED_CP_TARGET_ESP32C6=y
+CONFIG_ESP_HOSTED_P4_DEV_BOARD_FUNC_BOARD=y

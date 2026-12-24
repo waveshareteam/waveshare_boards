@@ -1,0 +1,131 @@
+devices:
+  - name: display_lcd
+    type: display_lcd
+    sub_type: spi
+    chip: st7789
+    version: default
+    config:
+      x_max: 240
+      y_max: 280
+      frame_format: RGB565_BE
+      need_reset: true
+      invert_color: true
+      # LVGL applies the final unmirrored rotation after the example's panel init.
+      swap_xy: false
+      mirror_x: false
+      mirror_y: false
+      io_spi_config:
+        cs_gpio_num: 5
+        dc_gpio_num: 4
+        pclk_hz: 40000000
+        spi_mode: 0
+        trans_queue_depth: 10
+        lcd_cmd_bits: 8
+        lcd_param_bits: 8
+      lcd_panel_config:
+        reset_gpio_num: 8
+        rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
+        data_endian: LCD_RGB_DATA_ENDIAN_BIG
+        bits_per_pixel: 16
+        flags:
+          reset_active_high: false
+    peripherals:
+      - spi_name: spi_display
+
+  - name: lcd_backlight
+    type: gpio_ctrl
+    version: default
+    depends_on: [display_lcd]
+    config:
+      active_level: 1
+      default_level: 0
+    peripherals:
+      - gpio_name: gpio_backlight
+
+  - name: lcd_touch
+    type: lcd_touch
+    sub_type: i2c
+    chip: cst816s
+    version: default
+    dependencies:
+      espressif/esp_lcd_touch_cst816s: "^1.1.2"
+    config:
+      io_i2c_config:
+        scl_speed_hz: 100000
+        lcd_cmd_bits: 8
+        flags:
+          disable_control_phase: true
+      touch_config:
+        x_max: 240
+        y_max: 280
+        rst_gpio_num: 13
+        int_gpio_num: 14
+        levels:
+          reset: 0
+          interrupt: 0
+        flags:
+          swap_xy: false
+          mirror_x: false
+          mirror_y: false
+    peripherals:
+      - i2c_name: i2c_master
+        i2c_addr: [0x2A]  # Board Manager probes 0x15
+
+  - name: fs_spiffs
+    type: fs_spiffs
+    version: default
+    init_skip: true
+    config:
+      base_path: "/spiffs"
+      partition_label: "storage"
+      max_files: 12
+      format_if_mount_failed: false
+
+  - name: rtc_pcf85063
+    chip: pcf85063
+    type: custom
+    version: default
+    init_skip: true
+    config:
+      address: 0x51
+      frequency: 100000
+    peripherals:
+      - name: i2c_master
+
+  - name: imu_qmi8658
+    chip: qmi8658
+    type: custom
+    version: default
+    init_skip: true
+    config:
+      address: 0x6B
+      frequency: 100000
+    peripherals:
+      - name: i2c_master
+
+  - name: voltage_divider
+    type: custom
+    version: default
+    init_skip: true
+    config:
+      r1_ohm: 200000
+      r2_ohm: 100000
+    peripherals:
+      - name: adc_voltage
+
+  # Arduino 09_LVGL_Keys_Bee has two pin groups. Keep both passive until
+  # the application selects the group matching its board.
+  - name: key_and_buzzer
+    type: custom
+    version: default
+    init_skip: true
+    config:
+      use_new_pin_config: false
+      key_active_level: 0
+      output_init_level: 1
+      key_gpio: 36
+      output_gpio: 35
+      buzzer_gpio: 33
+      new_key_gpio: 40
+      new_output_gpio: 41
+      new_buzzer_gpio: 42

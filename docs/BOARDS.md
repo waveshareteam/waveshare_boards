@@ -9,27 +9,45 @@ is `waveshare/waveshare_boards`. Keep all definitions in:
 
 ```text
 boards/
+  esp32_c5_touch_lcd_1_9/
+  esp32_c6_touch_amoled_1_8/
+  esp32_c6_touch_amoled_1_8_v2/
+  esp32_c6_touch_amoled_2_06/
+  esp32_c6_touch_amoled_2_16/
+  esp32_p4_core_dev_kit/
   esp32_p4_dsi_overlay/              DSI display overlays for -a, not a board
+  esp32_p4_eth/
   esp32_p4_knob_touch_amoled_1_75/
   esp32_p4_nano/
   esp32_p4_nano_wifi6_db/
+  esp32_p4_pico/
   esp32_p4_wifi6/
   esp32_p4_wifi6_db/
   esp32_p4_wifi6_db_poe_eth/
   esp32_p4_wifi6_db_touch_lcd_10_1/
   esp32_p4_wifi6_db_touch_lcd_7c/
+  esp32_p4_wifi6_poe_eth/
   esp32_p4_wifi6_touch_lcd_3_5/
   esp32_p4_wifi6_touch_lcd_4_3/
   esp32_p4_wifi6_touch_lcd_4b/
+  esp32_p4_wifi6_touch_lcd_5/
   esp32_p4_wifi6_touch_lcd_7b/
   esp32_p4_wifi6_touch_lcd_x/
   esp32_p4_wifi6_touch_lcd_xc/
   esp32_s31_touch_lcd_4_3c/
+  esp32_s3_lr1121_epaper_2_13/
   esp32_s3_lr1121_epaper_2_9/
   esp32_s3_lr1121_oled_1_54_xf/
+  esp32_s3_touch_amoled_1_75/
   esp32_s3_touch_amoled_1_75c/
   esp32_s3_touch_amoled_1_8/
+  esp32_s3_touch_amoled_1_8_v2/
+  esp32_s3_touch_amoled_2_06/
   esp32_s3_touch_amoled_2_16/
+  esp32_s3_touch_lcd_1_69/
+  esp32_s3_touch_lcd_1_83/
+  esp32_s3_touch_lcd_4/
+  esp32_s3_touch_lcd_4b/
   esp32_s3_touch_lcd_7/
 ```
 
@@ -139,8 +157,7 @@ pins ESP-IDF `6.2.0-dev-08e0d30a74ad` (commit
 `08e0d30a74ad0bfd5a34933142b80f45619ee410`), Board Manager `0.7.5`,
 Component Manager `3.1.2` and codec `2.0.0-beta5`.
 These are product-side references, not new validation results for this pack.
-CI builds this profile on IDF v6.1 only, where S31 is a preview target;
-see [CI coverage](CI.md#esp32-s31-coverage-gap).
+The [CI matrix](CI.md) builds S31 on the same stable ESP-IDF release as the other targets.
 
 ## LR1121 ePaper 2.13 definition scope
 
@@ -300,23 +317,75 @@ not validate analog behavior, charging characteristics, power/reset timing,
 PSRAM operation, display colors, touch coordinates, audio, or SD operation on
 physical hardware. Test those functions on each matching board revision.
 
-## 1.8 hardware revision compatibility
+## Product and revision selection
 
-The imported `esp32_s3_touch_amoled_1_8` profile currently targets **V1
-(SH8601 / FT3168)**. V2 uses CO5300 / CST820 and must not be assumed compatible
-with the unchanged profile. Identify the revision from the product label.
+### Touch AMOLED 1.8
 
-A single model with runtime V1/V2 detection is feasible. Waveshare's
-[managed BSP implementation](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/d081959d3841e0b370c2957c122bf8604ab42bc8/bsp/esp32_s3_touch_amoled_1_8/esp32_s3_touch_amoled_1_8.c)
-probes the touch controller, selects FT5x06 or CST816S-family driver code, and
-sets a 16-pixel X gap for the CO5300 panel. CST816S is the compatible driver API
-name; the fitted V2 controller is CST820.
+Select the revision printed on the product. Both revisions use 368 × 448 pixels.
+The selected profile determines the panel commands, touch controller and address at build time.
 
-Adapting that approach here requires both touch dependencies, reset before
-Board Manager's I2C probe, consistent address/driver selection, and the panel
-offset. The shared PMU, audio, and SD definitions can remain together. This is
-a compatibility assessment, not implemented V2 support; each revision needs a
-physical display/touch test after implementation.
+| Chip | V1 with SH8601 and FT5x06 family driver | V2 with CO5300 and CST820 |
+| --- | --- | --- |
+| C6 | `esp32_c6_touch_amoled_1_8` | `esp32_c6_touch_amoled_1_8_v2` |
+| S3 | `esp32_s3_touch_amoled_1_8` | `esp32_s3_touch_amoled_1_8_v2` |
+
+V2 uses the CST816S-compatible driver at 0x15 and a 16-pixel panel X offset.
+The [C6 driver](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/fb1948e5d82a6b979b2a410f8680f6600e9e8723/bsp/esp32_c6_touch_amoled_1_8/esp32_c6_touch_amoled_1_8.c#L160-L197) holds TCA9554 P4/P5 low for 200 ms and waits 200 ms after release.
+The [S3 V2 example](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.8/blob/01fd3200370a4417b257e8a4c185a04ef931342a/examples/esp-idf/90_axp2101_pmu/components/board_variant/board_variant.c#L19-L71) keeps P7 high, holds P0/P1/P2 low for 20 ms and waits 150 ms.
+Display and touch share a reset dependency so the first probe follows reset and
+the second consumer reuses the initialized state.
+
+The C6 display and SD card use separate pin assignments on SPI2. Release every
+reference to one before starting the other. S3 uses independent single-line SDMMC.
+Align display updates to 2 × 2 pixel boundaries in the application.
+
+### Other touch products
+
+| Product software | Board ID | Initialization notes |
+| --- | --- | --- |
+| [C6 Touch AMOLED 2.16](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.16/tree/3f93d0b53cb62877e54ab5aea8c53f8caed9ef4d/examples/esp-idf) | `esp32_c6_touch_amoled_2_16` | SH8601 and CST9217, 480 × 480. Display and SD share an SPI bus. |
+| [S3 Touch AMOLED 1.75](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75/tree/cd1df12be4ae488a0e940a80902494569feebb3e/examples/esp-idf) | `esp32_s3_touch_amoled_1_75` | Original non-C model, CO5300 and CST9217, 466 × 466. Touch mirrors both axes. Audio input and output share clocks. |
+| [S3 Touch LCD 1.69](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.69/tree/f24f10d53d4cff5c2e2ac47a2e23da39a82454a6/examples/esp-idf) | `esp32_s3_touch_lcd_1_69` | ST7789, 240 × 280, 40 MHz, Y offset 20. Enable the GPIO15 backlight from the application. |
+| [S3 Touch LCD 1.83](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.83/tree/011c734bdab6c77f27e7b1c7bb1c37408f3f4478/examples/esp-idf) | `esp32_s3_touch_lcd_1_83` | ST7789, 240 × 284, 24 MHz. Uses CST816S, ES8311 and ES7210. |
+| [S3 Touch LCD 4](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4/tree/390aaba10e80f1ef08506cb8d7db5e41cea09273/examples/esp-idf) | `esp32_s3_touch_lcd_4` | CH32V003. Mount SD after display initialization releases GPIO1/2. Move the console before using RS485 on GPIO44/43. |
+| [S3 Touch LCD 4B](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4B/tree/673532b0da8484ddf6b9623415d95dec46c6ff4b/examples/esp-idf) | `esp32_s3_touch_lcd_4b` | TCA9554. P3 drives the amplifier, GPIO4 drives the inverted backlight. No SD slot. |
+| [P4 WIFI6 Touch LCD 5 and 5-C](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-5/tree/8f7f3fc60c31701c4382f3adf60da64c1ed06dd1/examples/esp-idf) | `esp32_p4_wifi6_touch_lcd_5` | HX8394 V1, 720 × 1280, 58 MHz. Enable brightness from the application after startup at 0%. Start the 5-C kit's OV5647 on demand. |
+
+For C6 2.16, ALDO4 follows the [ESP-IDF setup](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/6dfe9e55d7ebbb6dc0de0176feb063bc9b04c69d/bsp/esp32_c6_touch_amoled_2_16/esp32_c6_touch_amoled_2_16.c#L198-L254) at 1.8 V.
+The old BSP passed seven-bit addresses directly to a control interface that shifts right.
+Following the [product audio example](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.16/blob/3f93d0b53cb62877e54ab5aea8c53f8caed9ef4d/examples/arduino/07_Audio_Test/src/codec_board/codec_init.c#L413-L477) and [driver](https://github.com/espressif/esp-audio-dev/blob/233e5e51fd0f753eca59e9603dfcc01a68cc505f/esp_codec_dev/platform/audio_codec_ctrl_i2c.c#L38-L43),
+the pack supplies 0x30 and 0x80 so ES8311 and ES7210 receive transactions at
+0x18 and 0x40. Verify the rail, bus acknowledgements, playback and recording on hardware.
+
+### P4 development boards
+
+The [factory profiles](https://github.com/waveshareteam/ESP32-P4-Platform/blob/e789f22890e3cb83f1fcc25f63c64dad3373f69c/firmware/README.md#L8-L16) group ESP32-P4-NANO, ESP32-P4-Module-DEV-KIT and
+ESP32-P4-WIFI6-DEV-KIT under the same 16 MB configuration. All three use the
+following command. The NANO profile has no separate Ethernet device entry.
+
+```bash
+idf.py bmgr -b esp32_p4_nano
+```
+
+The following new 32 MB profiles use the [factory defaults](https://github.com/waveshareteam/ESP32-P4-Platform/blob/e789f22890e3cb83f1fcc25f63c64dad3373f69c/examples/factory/sdkconfig.defaults#L4-L52) for rev3.x
+and the JD9365 10.1-DSI-TOUCH-A panel. Headless applications can initialize
+devices individually by name. Start the camera, SD and SPIFFS on demand.
+SPIFFS requires an application-provided `storage` partition.
+
+| Product | Board ID | Network and peripherals |
+| --- | --- | --- |
+| ESP32-P4-ETH | `esp32_p4_eth` | IP101, ES8311 and microSD |
+| ESP32-P4-Pico | `esp32_p4_pico` | Offline, with ES8311 and microSD |
+| ESP32-P4-Core-DEV-KIT | `esp32_p4_core_dev_kit` | No onboard network, audio or microSD |
+| ESP32-P4-WIFI6-POE-ETH | `esp32_p4_wifi6_poe_eth` | IP101, **C6**, ES8311 and microSD |
+| ESP32-P4-WIFI6-DB-POE-ETH | `esp32_p4_wifi6_db_poe_eth` | Existing dual-band profile with **C5** |
+
+The C6 PoE board uses SDIO slot 1, CLK/CMD on GPIO18/19, D0–D3 on GPIO14–17 and reset on GPIO54.
+For applications with `esp_wifi_remote` 1.6.x and `esp_hosted` 2.x,
+append the [hosted defaults](../boards/esp32_p4_wifi6_poe_eth/sdkconfig.defaults.hosted) to `SDKCONFIG_DEFAULTS` or copy the three settings
+into the application defaults. Check the coprocessor selection in an existing sdkconfig
+because saved choices override defaults. The application starts the network stack and supplies
+adapters for custom entries that describe wiring only.
 
 ## Source licenses
 

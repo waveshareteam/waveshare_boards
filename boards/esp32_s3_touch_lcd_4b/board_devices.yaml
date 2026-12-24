@@ -1,0 +1,206 @@
+devices:
+  - name: gpio_expander
+    chip: tca9554
+    type: gpio_expander
+    dependencies:
+      espressif/esp_io_expander_tca9554: "^2"
+    config:
+      max_pins: 8
+      output_io_mask: [3]  # Active-high speaker amplifier
+      output_io_level_mask: [0]
+    peripherals:
+      - i2c_name: i2c_master
+        i2c_addr: [0x40]  # 7-bit address 0x20
+
+  - name: display_lcd
+    chip: st7701
+    type: display_lcd
+    sub_type: rgb_3wire_spi
+    depends_on: [gpio_expander, lcd_brightness]
+    dependencies:
+      espressif/esp_lcd_panel_io_additions: "^1"
+      espressif/esp_lcd_st7701: "^2.0.3"
+    config:
+      swap_xy: false
+      mirror_x: false
+      mirror_y: false
+      invert_color: false
+      need_reset: true
+      bits_per_pixel: 16
+      frame_format: RGB565_LE
+      io_3wire_spi_config:
+        # The display init hook supplies the shared expander held by depends_on.
+        line_config:
+          cs_io_type: IO_TYPE_EXPANDER
+          cs_expander_pin: IO_EXPANDER_PIN_NUM_0
+          scl_io_type: IO_TYPE_EXPANDER
+          scl_expander_pin: IO_EXPANDER_PIN_NUM_2
+          sda_io_type: IO_TYPE_EXPANDER
+          sda_expander_pin: IO_EXPANDER_PIN_NUM_1
+        expect_clk_speed: 500000
+        spi_mode: 0
+        lcd_cmd_bytes: 1
+        lcd_param_bytes: 1
+        flags:
+          use_dc_bit: true
+          dc_zero_on_data: false
+          lsb_first: false
+          cs_high_active: false
+          del_keep_cs_inactive: true
+      lcd_panel_config:
+        reset_gpio_num: -1
+        rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
+        bits_per_pixel: 18  # ST7701 COLMOD is 0x66 even though the RGB bus is 16 bits.
+        auto_del_panel_io: false
+      rgb_panel_config:
+        clk_src: LCD_CLK_SRC_DEFAULT
+        data_width: 16
+        in_color_format: LCD_COLOR_FMT_RGB565
+        out_color_format: LCD_COLOR_FMT_RGB565
+        num_fbs: 1
+        bounce_buffer_size_px: 9600
+        dma_burst_size: 64
+        hsync_gpio_num: 46
+        vsync_gpio_num: 3
+        de_gpio_num: 17
+        pclk_gpio_num: 9
+        disp_gpio_num: -1
+        data_gpio_nums: [40, 41, 42, 2, 1, 21, 8, 18, 45, 38, 39, 10, 11, 12, 13, 14]
+        timings:
+          pclk_hz: 16000000
+          h_res: 480
+          v_res: 480
+          hsync_pulse_width: 10
+          hsync_back_porch: 10
+          hsync_front_porch: 20
+          vsync_pulse_width: 10
+          vsync_back_porch: 10
+          vsync_front_porch: 10
+          flags:
+            pclk_active_neg: false
+        flags:
+          fb_in_psram: true
+
+  - name: lcd_touch
+    chip: gt911
+    type: lcd_touch
+    sub_type: i2c
+    depends_on: [gpio_expander]
+    dependencies:
+      espressif/esp_lcd_touch_gt911: "^1.2.2"
+    config:
+      io_i2c_config:
+        control_phase_bytes: 1
+        dc_bit_offset: 0
+        lcd_cmd_bits: 16
+        lcd_param_bits: 0
+        scl_speed_hz: 400000
+        flags:
+          disable_control_phase: true
+      touch_config:
+        x_max: 480
+        y_max: 480
+        rst_gpio_num: -1
+        int_gpio_num: -1
+        levels:
+          reset: 0
+          interrupt: 0
+        flags:
+          swap_xy: false
+          mirror_x: false
+          mirror_y: false
+    peripherals:
+      - i2c_name: i2c_master
+        i2c_addr: [0xba]
+
+  - name: lcd_brightness
+    type: ledc_ctrl
+    config:
+      default_percent: 100
+    peripherals:
+      - ledc_name: ledc_backlight
+
+  - name: audio_power_ctrl
+    type: power_ctrl
+    sub_type: custom
+    init_skip: true
+    depends_on: [gpio_expander]
+
+  - name: audio_dac
+    chip: es8311
+    type: audio_codec
+    power_ctrl_device: audio_power_ctrl
+    config:
+      adc_enabled: false
+      dac_enabled: true
+      sys_cfg:
+        no_mclk: false
+    peripherals:
+      - i2s_name: i2s_audio_out
+      - i2c_name: i2c_master
+        address: 0x30
+        frequency: 100000
+
+  - name: audio_adc
+    chip: es7210
+    type: audio_codec
+    config:
+      adc_enabled: true
+      dac_enabled: false
+      sys_cfg:
+        no_mclk: false
+      adc_cfg:
+        label: [FL, FR, NA, NA]
+    peripherals:
+      - i2s_name: i2s_audio_in
+      - i2c_name: i2c_master
+        address: 0x80
+        frequency: 100000
+
+  - name: boot_button
+    type: button
+    sub_type: gpio
+    config:
+      active_level: 0
+      disable_pull: false
+    peripherals:
+      - gpio_name: gpio_boot
+
+  - name: axp2101_power_manager
+    type: custom
+    chip: axp2101
+    init_skip: true
+    config:
+      address: 0x34
+      frequency: 100000
+    peripherals:
+      - name: i2c_master
+
+  - name: imu_qmi8658
+    type: custom
+    chip: qmi8658
+    init_skip: true
+    config:
+      address: 0x6b
+      frequency: 400000
+    peripherals:
+      - name: i2c_master
+
+  - name: rtc_pcf85063
+    type: custom
+    chip: pcf85063
+    init_skip: true
+    config:
+      address: 0x51
+    peripherals:
+      - name: i2c_master
+
+  # The Brookesia example supplies this data partition and its image.
+  - name: fs_spiffs
+    type: fs_spiffs
+    init_skip: true
+    config:
+      base_path: /spiffs
+      partition_label: storage
+      max_files: 2
+      format_if_mount_failed: false

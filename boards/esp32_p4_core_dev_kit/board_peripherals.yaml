@@ -1,0 +1,31 @@
+version: 1.0.0
+peripherals:
+  # The BSP and the Waveshare panel driver share I2C1.
+  - name: i2c_master
+    type: i2c
+    role: master
+    config:
+      port: 1
+      enable_internal_pullup: false
+      glitch_count: 0
+      intr_priority: 0
+      pins:
+        sda: 7
+        scl: 8
+
+  # Fixed D-PHY supply shared by the DSI panel and CSI camera.
+  - name: ldo_mipi
+    type: ldo
+    config:
+      chan_id: 3
+      voltage_mv: 2500
+      adjustable: 0
+      owned_by_hw: 0
+
+  - name: dsi_display
+    type: dsi
+    config:
+      bus_id: 0
+      data_lanes: 2
+      phy_clk_src: 0
+      lane_bit_rate_mbps: 1500

@@ -1,0 +1,157 @@
+devices:
+  - name: gpio_expander
+    chip: ch32v003
+    type: gpio_expander
+    dependencies:
+      waveshare/custom_io_expander_ch32v003: "2.0.0"
+    config:
+      max_pins: 8
+      # The factory sets P1/P3/P5/P6 together during the reset sequence.
+      input_io_mask: [7]  # PCF85063A interrupt
+    peripherals:
+      - i2c_name: i2c_master
+        i2c_addr: [0x48]  # 7-bit address 0x24
+
+  - name: display_lcd
+    chip: st7701
+    type: display_lcd
+    sub_type: rgb_3wire_spi
+    depends_on: [gpio_expander]
+    dependencies:
+      espressif/esp_lcd_panel_io_additions: "^1"
+      espressif/esp_lcd_st7701: "^2.0.3"
+    config:
+      swap_xy: false
+      mirror_x: false
+      mirror_y: false
+      invert_color: false
+      need_reset: false
+      bits_per_pixel: 16
+      frame_format: RGB565_LE
+      io_3wire_spi_config:
+        line_config:
+          cs_io_type: IO_TYPE_GPIO
+          cs_gpio_num: 42
+          scl_io_type: IO_TYPE_GPIO
+          scl_gpio_num: 2
+          sda_io_type: IO_TYPE_GPIO
+          sda_gpio_num: 1
+        expect_clk_speed: 500000
+        spi_mode: 0
+        lcd_cmd_bytes: 1
+        lcd_param_bytes: 1
+        flags:
+          use_dc_bit: true
+          dc_zero_on_data: false
+          lsb_first: false
+          cs_high_active: false
+          del_keep_cs_inactive: true
+      lcd_panel_config:
+        reset_gpio_num: -1
+        rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
+        bits_per_pixel: 18  # ST7701 COLMOD is 0x66 even though the RGB bus is 16 bits.
+        auto_del_panel_io: true
+      rgb_panel_config:
+        clk_src: LCD_CLK_SRC_DEFAULT
+        data_width: 16
+        in_color_format: LCD_COLOR_FMT_RGB565
+        out_color_format: LCD_COLOR_FMT_RGB565
+        num_fbs: 1
+        bounce_buffer_size_px: 9600
+        dma_burst_size: 64
+        hsync_gpio_num: 38
+        vsync_gpio_num: 39
+        de_gpio_num: 40
+        pclk_gpio_num: 41
+        disp_gpio_num: -1
+        data_gpio_nums: [5, 45, 48, 47, 21, 14, 13, 12, 11, 10, 9, 46, 3, 8, 18, 17]
+        timings:
+          pclk_hz: 16000000
+          h_res: 480
+          v_res: 480
+          hsync_pulse_width: 10
+          hsync_back_porch: 10
+          hsync_front_porch: 20
+          vsync_pulse_width: 10
+          vsync_back_porch: 10
+          vsync_front_porch: 10
+          flags:
+            pclk_active_neg: false
+        flags:
+          fb_in_psram: true
+
+  - name: lcd_touch
+    chip: gt911
+    type: lcd_touch
+    sub_type: i2c
+    depends_on: [gpio_expander]
+    dependencies:
+      espressif/esp_lcd_touch_gt911: "^1.2.2"
+    config:
+      io_i2c_config:
+        control_phase_bytes: 1
+        dc_bit_offset: 0
+        lcd_cmd_bits: 16
+        lcd_param_bits: 0
+        scl_speed_hz: 400000
+        flags:
+          disable_control_phase: true
+      touch_config:
+        x_max: 480
+        y_max: 480
+        rst_gpio_num: -1
+        int_gpio_num: -1
+        levels:
+          reset: 0
+          interrupt: 0
+        flags:
+          swap_xy: false
+          mirror_x: false
+          mirror_y: false
+    peripherals:
+      - i2c_name: i2c_master
+        i2c_addr: [0xba, 0x28]
+
+  # The ST7701 releases GPIO1/2 after sending its commands. Keep the LCD
+  # initialized while SDMMC is mounted so it cannot reclaim those two lines.
+  - name: fs_sdcard
+    type: fs_fat
+    sub_type: sdmmc
+    init_skip: true
+    depends_on: [display_lcd]
+    config:
+      mount_point: /sdcard
+      vfs_config:
+        format_if_mount_failed: false
+        max_files: 5
+        allocation_unit_size: 16384
+      sub_config:
+        slot: SDMMC_HOST_SLOT_1
+        frequency: SDMMC_FREQ_DEFAULT
+        bus_width: 1
+        slot_flags: 0
+        pins:
+          clk: 2
+          cmd: 1
+          d0: 4
+
+  - name: rtc_pcf85063a
+    type: custom
+    chip: pcf85063a
+    init_skip: true
+    depends_on: [gpio_expander]
+    config:
+      address: 0x51
+      frequency: 400000
+      int_expander_pin: 7
+    peripherals:
+      - name: i2c_master
+
+  - name: can_twai
+    type: custom
+    chip: esp32s3
+    init_skip: true
+    config:
+      tx_gpio: 6
+      rx_gpio: 0
+      bitrate: 500000

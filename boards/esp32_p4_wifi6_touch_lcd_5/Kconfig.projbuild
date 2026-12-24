@@ -1,0 +1,7 @@
+# The V1 timing and lane rate are set by the board YAML. Keep the standalone
+# HX8394 driver from creating a second I2C bus and writing to address 0x45.
+config WAVESHARE_P4_LCD_5_HX8394
+    bool
+    default y
+    select ESP_LCD_HX8394_PANEL_FROM_BSP
+    select ESP_LCD_HX8394_SKIP_I2C_INIT

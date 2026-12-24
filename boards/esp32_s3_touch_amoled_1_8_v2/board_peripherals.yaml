@@ -1,0 +1,58 @@
+peripherals:
+  - name: i2c_master
+    type: i2c
+    role: master
+    config:
+      port: 1
+      pins:
+        sda: 15
+        scl: 14
+      enable_internal_pullup: false
+      glitch_count: 0
+      intr_priority: 0
+
+  - name: spi_display
+    type: spi
+    role: master
+    config:
+      spi_bus_config:
+        spi_port: SPI2_HOST
+        sclk_io_num: 11
+        mosi_io_num: 4
+        miso_io_num: 5
+        quadwp_io_num: 6
+        quadhd_io_num: 7
+        max_transfer_sz: 329728  # 368 x 448 RGB565 pixels
+
+  - name: i2s_audio_out
+    type: i2s
+    role: master
+    format: std-out
+    config: &i2s_config
+      port: 1
+      sample_rate_hz: 22050
+      mclk_multiple: 256
+      data_bit_width: 16
+      slot_mode: I2S_SLOT_MODE_MONO
+      slot_mask: I2S_STD_SLOT_BOTH
+      ws_width: 16
+      pins:
+        mclk: 16
+        bclk: 9
+        ws: 45
+        dout: 8
+        din: 10
+
+  - name: i2s_audio_in
+    type: i2s
+    role: master
+    format: std-in
+    config: *i2s_config
+
+  - name: gpio_pa_control
+    type: gpio
+    role: io
+    config:
+      pin: 46
+      mode: GPIO_MODE_OUTPUT
+      default_level: 0

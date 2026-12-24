@@ -9,27 +9,45 @@
 
 ```text
 boards/
+  esp32_c5_touch_lcd_1_9/
+  esp32_c6_touch_amoled_1_8/
+  esp32_c6_touch_amoled_1_8_v2/
+  esp32_c6_touch_amoled_2_06/
+  esp32_c6_touch_amoled_2_16/
+  esp32_p4_core_dev_kit/
   esp32_p4_dsi_overlay/              供 -a 使用的 DSI 屏幕 overlay，不是板卡
+  esp32_p4_eth/
   esp32_p4_knob_touch_amoled_1_75/
   esp32_p4_nano/
   esp32_p4_nano_wifi6_db/
+  esp32_p4_pico/
   esp32_p4_wifi6/
   esp32_p4_wifi6_db/
   esp32_p4_wifi6_db_poe_eth/
   esp32_p4_wifi6_db_touch_lcd_10_1/
   esp32_p4_wifi6_db_touch_lcd_7c/
+  esp32_p4_wifi6_poe_eth/
   esp32_p4_wifi6_touch_lcd_3_5/
   esp32_p4_wifi6_touch_lcd_4_3/
   esp32_p4_wifi6_touch_lcd_4b/
+  esp32_p4_wifi6_touch_lcd_5/
   esp32_p4_wifi6_touch_lcd_7b/
   esp32_p4_wifi6_touch_lcd_x/
   esp32_p4_wifi6_touch_lcd_xc/
   esp32_s31_touch_lcd_4_3c/
+  esp32_s3_lr1121_epaper_2_13/
   esp32_s3_lr1121_epaper_2_9/
   esp32_s3_lr1121_oled_1_54_xf/
+  esp32_s3_touch_amoled_1_75/
   esp32_s3_touch_amoled_1_75c/
   esp32_s3_touch_amoled_1_8/
+  esp32_s3_touch_amoled_1_8_v2/
+  esp32_s3_touch_amoled_2_06/
   esp32_s3_touch_amoled_2_16/
+  esp32_s3_touch_lcd_1_69/
+  esp32_s3_touch_lcd_1_83/
+  esp32_s3_touch_lcd_4/
+  esp32_s3_touch_lcd_4b/
   esp32_s3_touch_lcd_7/
 ```
 
@@ -122,7 +140,7 @@ ESP-IDF `6.2.0-dev-08e0d30a74ad`（提交
 `08e0d30a74ad0bfd5a34933142b80f45619ee410`）、Board Manager `0.7.5`、
 Component Manager `3.1.2` 和 codec `2.0.0-beta5`。
 这些是产品工程的参考版本，不代表本组件包已完成同样验证。
-CI 只在 IDF v6.1 上编译此配置，S31 在该版本中属于预览目标，详见 [CI 覆盖](CI_ZH.md#esp32-s31-覆盖缺口)。
+[CI 矩阵](CI_ZH.md) 为 S31 和其他目标使用同一个 ESP-IDF 正式版。
 
 ## LR1121 ePaper 2.13 定义范围
 
@@ -251,20 +269,67 @@ AXP2101 实现继续随板卡维护，因为 1.8 的初始化还涉及 GPIO 扩�
 核对范围是已声明的引脚映射及控制器选择，不代表模拟电路、充电特性、电源与复位时序、
 PSRAM、显示颜色、触摸坐标、音频或 SD 实机功能已经验证，需在对应硬件版本上分别测试。
 
-## 1.8 硬件版本兼容评估
+## 产品与硬件版本选择
 
-导入的 `esp32_s3_touch_amoled_1_8` 配置目前对应 **V1（SH8601 / FT3168）**。
-V2 使用 CO5300 / CST820，不能直接将未适配的配置视为兼容 V2。
-可通过产品背面标签识别版本。
+### Touch AMOLED 1.8
 
-采用同一型号运行时识别 V1/V2 是可行的。微雪现有
-[托管 BSP 实现](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/d081959d3841e0b370c2957c122bf8604ab42bc8/bsp/esp32_s3_touch_amoled_1_8/esp32_s3_touch_amoled_1_8.c)
-已通过探测触摸控制器，选择 FT5x06 或 CST816S 系列驱动，并给 CO5300 设置 16 像素横向偏移。
-CST816S 是兼容驱动的 API 名称，V2 实际安装的是 CST820。
+按产品标签选择硬件版本。两个版本均为 368 × 448，使用不同的显示指令、触摸芯片和地址。
+选择板卡时指定版本，运行时不会自动切换。
 
-移植到本组件包需加入两套触摸依赖，在 Board Manager 探测 I2C 之前完成复位，
-确保探测地址与实际驱动一致，并处理显示偏移。电源、音频和 SD 定义可继续共用。
-这是兼容性评估，尚未实现 V2 支持；实现后仍需对两个硬件版本分别进行显示和触摸实测。
+| 芯片 | V1，SH8601 和 FT5x06 系列驱动 | V2，CO5300 和 CST820 |
+| --- | --- | --- |
+| C6 | `esp32_c6_touch_amoled_1_8` | `esp32_c6_touch_amoled_1_8_v2` |
+| S3 | `esp32_s3_touch_amoled_1_8` | `esp32_s3_touch_amoled_1_8_v2` |
+
+V2 使用 CST816S 兼容驱动，触摸地址为 0x15，显示 X 偏移 16 像素。
+[原 C6 驱动](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/fb1948e5d82a6b979b2a410f8680f6600e9e8723/bsp/esp32_c6_touch_amoled_1_8/esp32_c6_touch_amoled_1_8.c#L160-L197) 的 TCA9554 P4/P5 拉低 200 ms 后释放，再等 200 ms。
+[S3 V2 例程](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.8/blob/01fd3200370a4417b257e8a4c185a04ef931342a/examples/esp-idf/90_axp2101_pmu/components/board_variant/board_variant.c#L19-L71) 保持 P7 高电平，P0/P1/P2 拉低 20 ms 后释放，等待 150 ms。
+显示与触摸引用同一复位设备，首次探测前复位，第二个使用者复用已初始化的状态。
+
+C6 的显示与 SD 卡使用同一 SPI2 主机的不同引脚。先释放一个设备的全部引用，再初始化另一个。
+S3 使用独立单线 SDMMC。显示刷新区域按原软件在应用层进行 2 × 2 对齐。
+
+### 其他触控产品
+
+| 产品软件 | 板卡定义 | 初始化说明 |
+| --- | --- | --- |
+| [C6 Touch AMOLED 2.16](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.16/tree/3f93d0b53cb62877e54ab5aea8c53f8caed9ef4d/examples/esp-idf) | `esp32_c6_touch_amoled_2_16` | SH8601、CST9217，480 × 480。显示与 SD 共用 SPI 总线。 |
+| [S3 Touch AMOLED 1.75](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75/tree/cd1df12be4ae488a0e940a80902494569feebb3e/examples/esp-idf) | `esp32_s3_touch_amoled_1_75` | 非 C 版，CO5300、CST9217，466 × 466。触摸同时镜像 X、Y，音频输入与输出共用时钟。 |
+| [S3 Touch LCD 1.69](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.69/tree/f24f10d53d4cff5c2e2ac47a2e23da39a82454a6/examples/esp-idf) | `esp32_s3_touch_lcd_1_69` | ST7789，240 × 280，40 MHz，Y 偏移 20。应用打开 GPIO15 背光。 |
+| [S3 Touch LCD 1.83](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.83/tree/011c734bdab6c77f27e7b1c7bb1c37408f3f4478/examples/esp-idf) | `esp32_s3_touch_lcd_1_83` | ST7789，240 × 284，24 MHz。使用 CST816S、ES8311 和 ES7210。 |
+| [S3 Touch LCD 4](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4/tree/390aaba10e80f1ef08506cb8d7db5e41cea09273/examples/esp-idf) | `esp32_s3_touch_lcd_4` | CH32V003。显示初始化后释放 GPIO1/2，随后才可挂载 SD。RS485 占用 GPIO44/43，需切换控制台。 |
+| [S3 Touch LCD 4B](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4B/tree/673532b0da8484ddf6b9623415d95dec46c6ff4b/examples/esp-idf) | `esp32_s3_touch_lcd_4b` | TCA9554。P3 控制功放，GPIO4 控制反相背光，无 SD。 |
+| [P4 WIFI6 Touch LCD 5 和 5-C](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-5/tree/8f7f3fc60c31701c4382f3adf60da64c1ed06dd1/examples/esp-idf) | `esp32_p4_wifi6_touch_lcd_5` | HX8394 V1，720 × 1280，58 MHz。初始背光为 0%，应用点亮背光。5-C 套装按需初始化 OV5647。 |
+
+C6 2.16 的 ALDO4 采用 [ESP-IDF 初始化值](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/6dfe9e55d7ebbb6dc0de0176feb063bc9b04c69d/bsp/esp32_c6_touch_amoled_2_16/esp32_c6_touch_amoled_2_16.c#L198-L254) 1.8 V。
+旧 BSP 直接把 7 位地址传给会右移一位的控制接口。[产品音频示例](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.16/blob/3f93d0b53cb62877e54ab5aea8c53f8caed9ef4d/examples/arduino/07_Audio_Test/src/codec_board/codec_init.c#L413-L477)
+和[驱动](https://github.com/espressif/esp-audio-dev/blob/233e5e51fd0f753eca59e9603dfcc01a68cc505f/esp_codec_dev/platform/audio_codec_ctrl_i2c.c#L38-L43)采用带读写位的地址。板包填写 0x30 和 0x80，使 ES8311 和 ES7210
+实际使用 0x18 和 0x40。实机需确认电源轨、I2C 应答与音频录放。
+
+### P4 开发板
+
+[原厂软件配置表](https://github.com/waveshareteam/ESP32-P4-Platform/blob/e789f22890e3cb83f1fcc25f63c64dad3373f69c/firmware/README.md#L8-L16) 将 ESP32-P4-NANO、ESP32-P4-Module-DEV-KIT 和 ESP32-P4-WIFI6-DEV-KIT
+归为同一 16 MB 配置。三者使用同一命令，NANO 的现有设备列表不含独立以太网设备。
+
+```bash
+idf.py bmgr -b esp32_p4_nano
+```
+
+下列 32 MB 配置采用[出厂软件](https://github.com/waveshareteam/ESP32-P4-Platform/blob/e789f22890e3cb83f1fcc25f63c64dad3373f69c/examples/factory/sdkconfig.defaults#L4-L52)的 rev3.x 参数，外接屏默认为 JD9365 的 10.1-DSI-TOUCH-A。
+无屏应用可按名称初始化需要的设备。摄像头、SD 和 SPIFFS 按需初始化，SPIFFS 需要应用提供 `storage` 分区。
+
+| 产品 | 配置 | 网络和外设 |
+| --- | --- | --- |
+| ESP32-P4-ETH | `esp32_p4_eth` | IP101、ES8311 和 microSD |
+| ESP32-P4-Pico | `esp32_p4_pico` | 无板载网络，含 ES8311 和 microSD |
+| ESP32-P4-Core-DEV-KIT | `esp32_p4_core_dev_kit` | 无板载网络、音频或 microSD |
+| ESP32-P4-WIFI6-POE-ETH | `esp32_p4_wifi6_poe_eth` | IP101、**C6**、ES8311 和 microSD |
+| ESP32-P4-WIFI6-DB-POE-ETH | `esp32_p4_wifi6_db_poe_eth` | 双频版使用 **C5**，保留原有定义 |
+
+普通 PoE 的无线连接使用 SDIO slot 1，CLK/CMD 为 GPIO18/19，D0–D3 为 GPIO14–17，复位为 GPIO54。
+应用引入 `esp_wifi_remote` 1.6.x 和 `esp_hosted` 2.x 后，将[配套默认值](../boards/esp32_p4_wifi6_poe_eth/sdkconfig.defaults.hosted)追加到
+应用的 `SDKCONFIG_DEFAULTS`，或把三项设置并入应用默认配置。已有 sdkconfig 时先检查协处理器选项，
+因为默认值不会覆盖已有选择。应用负责启动网络协议栈，并为仅描述接线的自定义设备提供适配器。
 
 ## 来源许可证
 

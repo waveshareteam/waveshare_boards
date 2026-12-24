@@ -1,0 +1,138 @@
+# Board Manager stores the I2C addresses below with the R/W bit reserved.
+devices:
+  - name: gpio_expander
+    chip: tca9554
+    type: gpio_expander
+    version: default
+    dependencies:
+      espressif/esp_io_expander_tca9554: "^2"
+    config:
+      max_pins: 8
+    peripherals:
+      - i2c_name: i2c_master
+        i2c_addr: [0x40]
+
+  # A shared dependency runs the pulse once before either consumer starts.
+  - name: display_touch_reset
+    chip: tca9554
+    type: custom
+    depends_on: [gpio_expander]
+    init_skip: true
+    config:
+      pin_mask: 0x30  # P4 LCD_RST, P5 TOUCH_RST
+      hold_ms: 200
+      settle_ms: 200
+
+  - name: display_lcd
+    chip: co5300
+    type: display_lcd
+    sub_type: spi
+    depends_on: [display_touch_reset]
+    version: default
+    dependencies:
+      espressif/esp_lcd_co5300: "^2.0.3"
+    config:
+      x_max: 368
+      y_max: 448
+      frame_format: RGB565_BE
+      need_reset: true  # Issue the software reset after the expander pulse.
+      io_spi_config:
+        cs_gpio_num: 5
+        dc_gpio_num: -1
+        spi_mode: 0
+        pclk_hz: 40000000
+        trans_queue_depth: 10
+        lcd_cmd_bits: 32
+        lcd_param_bits: 8
+        flags:
+          quad_mode: true
+      lcd_panel_config:
+        reset_gpio_num: -1
+        bits_per_pixel: 16
+        rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
+        data_endian: LCD_RGB_DATA_ENDIAN_BIG
+    peripherals:
+      - spi_name: spi_display
+
+  - name: lcd_touch
+    chip: cst820
+    type: lcd_touch
+    sub_type: i2c
+    depends_on: [display_touch_reset]
+    version: default
+    dependencies:
+      espressif/esp_lcd_touch_cst816s: "^1.1.2"
+    config:
+      io_i2c_config:
+        lcd_cmd_bits: 8
+        scl_speed_hz: 100000
+        flags:
+          disable_control_phase: true
+      touch_config:
+        x_max: 368
+        y_max: 448
+        rst_gpio_num: -1
+        int_gpio_num: 15
+        levels:
+          reset: 0
+          interrupt: 0
+        flags:
+          swap_xy: false
+          mirror_x: false
+          mirror_y: false
+    peripherals:
+      - i2c_name: i2c_master
+        i2c_addr: [0x2A]
+
+  # TCA9554 P7 is active high and is enabled only for an audio session.
+  - name: audio_pa
+    type: custom
+    chip: tca9554
+    depends_on: [gpio_expander]
+    init_skip: true
+
+  - name: audio_dac
+    chip: es8311
+    type: audio_codec
+    depends_on: [audio_pa]
+    config:
+      dac_enabled: true
+      sys_cfg:
+        no_mclk: false
+    peripherals:
+      - i2s_name: i2s_audio_out
+      - i2c_name: i2c_master
+        address: 0x30
+        frequency: 100000
+
+  - name: audio_adc
+    chip: es8311
+    type: audio_codec
+    depends_on: [audio_pa]
+    config:
+      adc_enabled: true
+      sys_cfg:
+        no_mclk: false
+      adc_cfg:
+        label: [FC, NA]
+    peripherals:
+      - i2s_name: i2s_audio_in
+      - i2c_name: i2c_master
+        address: 0x30
+        frequency: 100000
+
+  - name: fs_sdcard
+    type: fs_fat
+    sub_type: spi
+    init_skip: true
+    config:
+      mount_point: /sdcard
+      vfs_config:
+        format_if_mount_failed: false
+        max_files: 5
+        allocation_unit_size: 16384
+      sub_config:
+        frequency: SDMMC_FREQ_DEFAULT
+        cs_gpio_num: 6
+    peripherals:
+      - spi_name: spi_sdcard  # Release display_lcd before mounting the card.

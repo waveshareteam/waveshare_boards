@@ -24,6 +24,17 @@ bilingual documentation, and generation/build checks.
 
 ## 📋 Board catalog
 
+Choose the [product and hardware revision](docs/BOARDS.md#product-and-revision-selection) first.
+The full catalog below lists every board and device.
+
+- C6 and S3 Touch AMOLED 1.8 use the `_v2` suffix for V2. Select the unsuffixed name for V1.
+- Both ESP32-P4-Module-DEV-KIT and ESP32-P4-WIFI6-DEV-KIT use `esp32_p4_nano`.
+- P4-WIFI6-POE-ETH uses C6 and P4-WIFI6-DB-POE-ETH uses C5. LCD-5 and 5-C share `esp32_p4_wifi6_touch_lcd_5`.
+
+### ESP32-C6
+
+Touch AMOLED profiles · [1.8 V1](boards/esp32_c6_touch_amoled_1_8/) · [1.8 V2](boards/esp32_c6_touch_amoled_1_8_v2/) · [2.16](boards/esp32_c6_touch_amoled_2_16/)
+
 ### ESP32-S3
 
 <table>
@@ -36,7 +47,7 @@ bilingual documentation, and generation/build checks.
     <td align="center" valign="middle" width="150"><a href="https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.8"><img src="https://raw.githubusercontent.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.8/7ab8f957e22ea1ab811256359f4eddcaaf49ee91/assets/ESP32-S3-Touch-AMOLED-1.8-hero.webp" alt="ESP32-S3-Touch-AMOLED-1.8 development board" width="140"></a></td>
     <td valign="middle" width="350">
       <p><strong>ESP32-S3-Touch-AMOLED-1.8</strong></p>
-      <a href="boards/esp32_s3_touch_amoled_1_8/">Board definition</a> · <a href="https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.8">Product documentation</a>
+      <a href="boards/esp32_s3_touch_amoled_1_8/">V1</a> · <a href="boards/esp32_s3_touch_amoled_1_8_v2/">V2</a> · <a href="https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.8">Product documentation</a>
     </td>
   </tr>
   <tr>
@@ -180,18 +191,26 @@ such as `spi_sd` describe a bus; they do not imply a complete storage applicatio
 | Board | Chip | Device definitions | Peripheral definitions |
 | --- | --- | --- | --- |
 | [`esp32_c5_touch_lcd_1_9`](boards/esp32_c5_touch_lcd_1_9/) | ESP32-C5 | `lcd_st7789v2`, `touch_cst816d`, `imu_qmi8658`, `tf_card`, `bat_axp2602` | `i2c_master`, `spi_tf`, `gpio_boot`, `gpio_power_key`, `ledc_backlight`, `gpio_touch_reset`, `gpio_touch_int`, `gpio_imu_int`, `gpio_axp_int` |
+| [`esp32_c6_touch_amoled_1_8`](boards/esp32_c6_touch_amoled_1_8/) | ESP32-C6 | `gpio_expander`, `display_touch_reset`, `display_lcd`, `lcd_touch`, `audio_pa`, `audio_dac`, `audio_adc`, `fs_sdcard` | `i2c_master`, `spi_display`, `spi_sdcard`, `i2s_audio_out`, `i2s_audio_in` |
+| [`esp32_c6_touch_amoled_1_8_v2`](boards/esp32_c6_touch_amoled_1_8_v2/) | ESP32-C6 | `gpio_expander`, `display_touch_reset`, `display_lcd`, `lcd_touch`, `audio_pa`, `audio_dac`, `audio_adc`, `fs_sdcard` | `i2c_master`, `spi_display`, `spi_sdcard`, `i2s_audio_out`, `i2s_audio_in` |
 | [`esp32_c6_touch_amoled_2_06`](boards/esp32_c6_touch_amoled_2_06/) | ESP32-C6 | `display_lcd`, `lcd_touch` | `i2c_master`, `spi_display` |
+| [`esp32_c6_touch_amoled_2_16`](boards/esp32_c6_touch_amoled_2_16/) | ESP32-C6 | `axp2101_power_manager`, `display_lcd`, `lcd_touch`, `audio_dac`, `audio_adc`, `fs_sdcard`, `fs_spiffs`, `imu_qmi8658`, `rtc_pcf85063a` | `i2c_master`, `spi_display`, `i2s_audio_out`, `i2s_audio_in` |
+| [`esp32_p4_core_dev_kit`](boards/esp32_p4_core_dev_kit/) | ESP32-P4 | `display_lcd`, `lcd_brightness`, `lcd_touch`, `camera`, `fs_spiffs` | `i2c_master`, `ldo_mipi`, `dsi_display` |
+| [`esp32_p4_eth`](boards/esp32_p4_eth/) | ESP32-P4 | `display_lcd`, `lcd_brightness`, `lcd_touch`, `camera`, `fs_spiffs`, `audio_dac`, `audio_adc`, `fs_sdcard`, `ethernet` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `ldo_mipi`, `dsi_display` |
 | [`esp32_p4_knob_touch_amoled_1_75`](boards/esp32_p4_knob_touch_amoled_1_75/) | ESP32-P4 | `display_lcd`, `lcd_touch`, `audio_dac`, `audio_adc`, `fs_spiffs`, `fs_sdcard`, `wireless` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_knob_cw`, `gpio_knob_ccw`, `gpio_haptic_in1`, `gpio_haptic_in2`, `gpio_boot`, `gpio_power`, `gpio_rtc_int`, `gpio_imu_int1`, `gpio_imu_int2`, `ldo_mipi`, `dsi_display` |
 | [`esp32_p4_nano`](boards/esp32_p4_nano/) | ESP32-P4 | `audio_dac`, `audio_adc`, `sdcard_power_ctrl`, `fs_sdcard`, `display_lcd`, `lcd_brightness`, `fs_spiffs`, `lcd_touch`, `camera` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_sd_power`, `ldo_mipi`, `dsi_display` |
 | [`esp32_p4_nano_wifi6_db`](boards/esp32_p4_nano_wifi6_db/) | ESP32-P4 | `audio_dac`, `audio_adc`, `camera`, `display_lcd`, `lcd_brightness`, `fs_spiffs`, `sdcard_power_ctrl`, `fs_sdcard`, `lcd_touch` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_sd_power`, `ldo_mipi`, `dsi_display` |
+| [`esp32_p4_pico`](boards/esp32_p4_pico/) | ESP32-P4 | `display_lcd`, `lcd_brightness`, `lcd_touch`, `camera`, `fs_spiffs`, `audio_dac`, `audio_adc`, `fs_sdcard` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `ldo_mipi`, `dsi_display` |
 | [`esp32_p4_wifi6`](boards/esp32_p4_wifi6/) | ESP32-P4 | `camera`, `audio_dac`, `audio_adc`, `display_lcd`, `lcd_brightness`, `fs_spiffs`, `lcd_touch`, `fs_sdcard`, `sdcard_power_ctrl` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_sd_power`, `ldo_mipi`, `dsi_display` |
 | [`esp32_p4_wifi6_db`](boards/esp32_p4_wifi6_db/) | ESP32-P4 | `camera`, `audio_dac`, `audio_adc`, `display_lcd`, `lcd_brightness`, `fs_spiffs`, `lcd_touch`, `fs_sdcard`, `sdcard_power_ctrl` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_sd_power`, `ldo_mipi`, `dsi_display` |
 | [`esp32_p4_wifi6_db_poe_eth`](boards/esp32_p4_wifi6_db_poe_eth/) | ESP32-P4 | `camera`, `ethernet`, `audio_dac`, `audio_adc`, `display_lcd`, `lcd_brightness`, `fs_spiffs`, `lcd_touch`, `fs_sdcard`, `sdcard_power_ctrl` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_sd_power`, `ldo_mipi`, `dsi_display` |
 | [`esp32_p4_wifi6_db_touch_lcd_10_1`](boards/esp32_p4_wifi6_db_touch_lcd_10_1/) | ESP32-P4 | `audio_dac`, `audio_adc`, `display_lcd`, `lcd_brightness`, `lcd_touch`, `camera`, `fs_sdcard`, `fs_spiffs`, `sdcard_power_ctrl`, `boot_button`, `rtc`, `can` | `uart_232`, `uart_485`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `i2c_master`, `gpio_sd_power`, `ldo_mipi`, `ledc_backlight`, `dsi_display`, `gpio_boot_button`, `gpio_rtc_int`, `gpio_can_tx`, `gpio_can_rx` |
 | [`esp32_p4_wifi6_db_touch_lcd_7c`](boards/esp32_p4_wifi6_db_touch_lcd_7c/) | ESP32-P4 | `audio_dac`, `audio_adc`, `display_lcd`, `lcd_touch`, `lcd_brightness`, `lcd_backlight_power_ctrl`, `fs_sdcard`, `fs_spiffs`, `sdcard_power_ctrl`, `camera`, `user_led_1`, `user_led_2` | `uart_232`, `uart_485`, `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_sd_power`, `ldo_mipi`, `dsi_display`, `ledc_backlight`, `gpio_lcd_backlight_en`, `gpio_user_led_1`, `gpio_user_led_2` |
+| [`esp32_p4_wifi6_poe_eth`](boards/esp32_p4_wifi6_poe_eth/) | ESP32-P4 | `display_lcd`, `lcd_brightness`, `lcd_touch`, `camera`, `fs_spiffs`, `audio_dac`, `audio_adc`, `fs_sdcard`, `ethernet`, `wireless` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `ldo_mipi`, `dsi_display` |
 | [`esp32_p4_wifi6_touch_lcd_3_5`](boards/esp32_p4_wifi6_touch_lcd_3_5/) | ESP32-P4 | `audio_dac`, `audio_adc`, `fs_spiffs`, `fs_sdcard`, `display_lcd`, `lcd_touch`, `lcd_brightness`, `camera` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `ldo_mipi`, `spi_lcd`, `ledc_backlight` |
 | [`esp32_p4_wifi6_touch_lcd_4_3`](boards/esp32_p4_wifi6_touch_lcd_4_3/) | ESP32-P4 | `audio_dac`, `audio_adc`, `fs_spiffs`, `sdcard_power_ctrl`, `fs_sdcard`, `display_lcd`, `lcd_touch`, `lcd_brightness`, `camera` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_sd_power`, `ldo_mipi`, `dsi_display`, `ledc_backlight` |
 | [`esp32_p4_wifi6_touch_lcd_4b`](boards/esp32_p4_wifi6_touch_lcd_4b/) | ESP32-P4 | `audio_dac`, `audio_adc`, `fs_spiffs`, `sdcard_power_ctrl`, `fs_sdcard`, `display_lcd`, `lcd_touch`, `lcd_brightness`, `camera` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_sd_power`, `ldo_mipi`, `dsi_display`, `ledc_backlight` |
+| [`esp32_p4_wifi6_touch_lcd_5`](boards/esp32_p4_wifi6_touch_lcd_5/) | ESP32-P4 | `lcd_brightness`, `display_lcd`, `lcd_touch`, `audio_dac`, `audio_adc`, `camera`, `fs_sdcard`, `fs_spiffs`, `wireless` | `i2c_master`, `ledc_backlight`, `ldo_mipi`, `dsi_display`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control` |
 | [`esp32_p4_wifi6_touch_lcd_7b`](boards/esp32_p4_wifi6_touch_lcd_7b/) | ESP32-P4 | `fs_sdcard`, `sdcard_power_ctrl`, `audio_adc`, `audio_dac`, `camera`, `display_lcd`, `lcd_touch`, `lcd_brightness`, `fs_spiffs` | `gpio_sd_power`, `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `ldo_mipi`, `dsi_display`, `ledc_backlight` |
 | [`esp32_p4_wifi6_touch_lcd_x`](boards/esp32_p4_wifi6_touch_lcd_x/) | ESP32-P4 | `audio_dac`, `audio_adc`, `fs_spiffs`, `fs_sdcard`, `display_lcd`, `lcd_touch`, `lcd_brightness`, `camera` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `ldo_mipi`, `dsi_display`, `ledc_backlight` |
 | [`esp32_p4_wifi6_touch_lcd_xc`](boards/esp32_p4_wifi6_touch_lcd_xc/) | ESP32-P4 | `audio_dac`, `audio_adc`, `fs_spiffs`, `sdcard_power_ctrl`, `fs_sdcard`, `display_lcd`, `lcd_touch`, `backlight_power_ctrl`, `lcd_brightness`, `camera` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_sd_power`, `ldo_mipi`, `dsi_display`, `ledc_backlight`, `gpio_backlight_control` |
@@ -199,17 +218,22 @@ such as `spi_sd` describe a bus; they do not imply a complete storage applicatio
 | [`esp32_s3_lr1121_epaper_2_13`](boards/esp32_s3_lr1121_epaper_2_13/) | ESP32-S3 | `status_led`, `epaper_power_ctrl`, `epaper_ssd16xx`, `rtc_pcf85063a`, `bat_axp2602`, `radio_lr1121` | `i2c_master`, `spi_shared`, `gpio_boot`, `gpio_epaper_power` |
 | [`esp32_s3_lr1121_epaper_2_9`](boards/esp32_s3_lr1121_epaper_2_9/) | ESP32-S3 | `status_led`, `epaper_power_ctrl`, `epaper_ssd16xx`, `rtc_pcf85063a`, `bat_axp2602`, `radio_lr1121` | `i2c_master`, `spi_shared`, `gpio_boot`, `gpio_epaper_power` |
 | [`esp32_s3_lr1121_oled_1_54_xf`](boards/esp32_s3_lr1121_oled_1_54_xf/) | ESP32-S3 | `button_boot`, `button_power`, `button_menu`, `button_ptt`, `button_rtc_irq`, `radio`, `oled`, `rtc`, `battery`, `audio`, `sdcard` | `i2c_main`, `spi_radio`, `gpio_boot`, `gpio_power`, `gpio_menu`, `gpio_ptt`, `gpio_rtc_irq`, `gpio_amplifier`, `gpio_radio_cs`, `gpio_radio_irq`, `gpio_radio_reset`, `gpio_radio_busy`, `i2s_speaker`, `i2s_microphone` |
+| [`esp32_s3_touch_amoled_1_75`](boards/esp32_s3_touch_amoled_1_75/) | ESP32-S3 | `axp2101_power_manager`, `gpio_expander`, `button_boot`, `display_lcd`, `lcd_touch`, `audio_dac`, `audio_adc`, `fs_spiffs`, `fs_sdcard`, `imu_qmi8658`, `rtc_pcf85063`, `gnss_lc76g` | `i2c_master`, `spi_display`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_boot` |
 | [`esp32_s3_touch_amoled_1_75c`](boards/esp32_s3_touch_amoled_1_75c/) | ESP32-S3 | `axp2101_power_manager`, `audio_dac`, `audio_adc`, `display_lcd`, `lcd_touch` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `spi_display` |
 | [`esp32_s3_touch_amoled_1_8`](boards/esp32_s3_touch_amoled_1_8/) | ESP32-S3 | `gpio_expander`, `axp2101_power_manager`, `audio_dac`, `audio_adc`, `display_lcd`, `lcd_touch`, `fs_sdcard` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `spi_display` |
+| [`esp32_s3_touch_amoled_1_8_v2`](boards/esp32_s3_touch_amoled_1_8_v2/) | ESP32-S3 | `gpio_expander`, `display_touch_reset`, `display_lcd`, `lcd_touch`, `audio_dac`, `audio_adc`, `fs_sdcard` | `i2c_master`, `spi_display`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control` |
 | [`esp32_s3_touch_amoled_2_06`](boards/esp32_s3_touch_amoled_2_06/) | ESP32-S3 | `display_lcd`, `lcd_touch` | `i2c_master`, `spi_display` |
 | [`esp32_s3_touch_amoled_2_16`](boards/esp32_s3_touch_amoled_2_16/) | ESP32-S3 | `axp2101_power_manager`, `audio_dac`, `audio_adc`, `display_lcd`, `lcd_touch`, `fs_sdcard` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `spi_display` |
+| [`esp32_s3_touch_lcd_1_69`](boards/esp32_s3_touch_lcd_1_69/) | ESP32-S3 | `display_lcd`, `lcd_backlight`, `lcd_touch`, `fs_spiffs`, `rtc_pcf85063`, `imu_qmi8658`, `voltage_divider`, `key_and_buzzer` | `i2c_master`, `spi_display`, `gpio_backlight`, `adc_voltage` |
+| [`esp32_s3_touch_lcd_1_83`](boards/esp32_s3_touch_lcd_1_83/) | ESP32-S3 | `display_lcd`, `lcd_touch`, `lcd_brightness`, `audio_dac`, `audio_adc`, `fs_sdcard`, `fs_spiffs`, `axp2101_power_manager`, `imu_qmi8658`, `rtc_pcf85063` | `i2c_master`, `spi_display`, `ledc_backlight`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_boot` |
+| [`esp32_s3_touch_lcd_4`](boards/esp32_s3_touch_lcd_4/) | ESP32-S3 | `gpio_expander`, `display_lcd`, `lcd_touch`, `fs_sdcard`, `rtc_pcf85063a`, `can_twai` | `i2c_master`, `uart_rs485` |
+| [`esp32_s3_touch_lcd_4b`](boards/esp32_s3_touch_lcd_4b/) | ESP32-S3 | `gpio_expander`, `display_lcd`, `lcd_touch`, `lcd_brightness`, `audio_power_ctrl`, `audio_dac`, `audio_adc`, `boot_button`, `axp2101_power_manager`, `imu_qmi8658`, `rtc_pcf85063`, `fs_spiffs` | `i2c_master`, `ledc_backlight`, `i2s_audio_out`, `i2s_audio_in`, `gpio_boot` |
 | [`esp32_s3_touch_lcd_7`](boards/esp32_s3_touch_lcd_7/) | ESP32-S3 | `display_lcd`, `lcd_touch` | `i2c_master`, `uart_rs485`, `uart_external`, `adc_sensor`, `spi_sd` |
 <!-- END SUPPORTED_BOARDS -->
 
 </details>
 
-Definitions live under `boards/<full_model>/`. The three AMOLED profiles come
-from Espressif Brookesia; see [board revisions and migration notes](docs/BOARDS.md).
+Definitions live under `boards/<full_model>/`. See [board revisions and migration notes](docs/BOARDS.md).
 CI validates generation and compilation; physical operation requires board testing.
 
 The LR1121 OLED XF profile provides hardware definitions and requires application-side
@@ -224,7 +248,7 @@ status LED. Custom devices require application-side adapters; see
 
 ESP32-S31-Touch-LCD-4.3C uses target `esp32s31`; the ESP32-S3 quick-start commands
 below do not apply to it. See [board notes](docs/BOARDS.md#s31-touch-lcd-43c-definition-scope)
-for preview/development toolchain requirements, initialization and current CI limits.
+for toolchain requirements and initialization.
 
 ESP32-P4-Knob-Touch-AMOLED-1.75 uses target `esp32p4`. Its SD card, wireless
 co-processor and SPIFFS entries have application-side prerequisites; see
@@ -234,7 +258,7 @@ co-processor and SPIFFS entries have application-side prerequisites; see
 
 ## 🚀 Quick start
 
-Activate ESP-IDF first. For a local checkout, clone this pack into an
+Activate the stable ESP-IDF release pinned in [ci/versions.json](ci/versions.json). For a local checkout, clone this pack into an
 **existing ESP-IDF application's** component directory:
 
 ```bash
@@ -247,8 +271,7 @@ idf.py bmgr -b esp32_s3_touch_lcd_7
 idf.py build
 ```
 
-Use the Component Manager version from the active IDF environment; the tested
-versions for each IDF line are listed in [the CI guide](docs/CI.md).
+See the [CI guide](docs/CI.md) for tested tools and automatic release checks.
 
 `set-target` resolves the pack dependencies before discovery. In an already
 configured ESP32-S3 application, use `idf.py reconfigure` instead to preserve

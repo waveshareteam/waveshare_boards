@@ -1,0 +1,165 @@
+devices:
+  - name: axp2101_power_manager
+    chip: axp2101
+    type: custom
+    version: 1.0.0
+    config:
+      i2c_addr: 0x34
+      frequency: 100000
+    peripherals:
+      - name: i2c_master
+
+  - name: display_lcd
+    chip: sh8601
+    type: display_lcd
+    sub_type: spi
+    version: 1.0.0
+    depends_on: axp2101_power_manager
+    dependencies:
+      waveshare/esp_lcd_sh8601: "2.0.0"
+    config:
+      x_max: 480
+      y_max: 480
+      need_reset: true  # Software reset follows the ALDO3 power cycle.
+      io_spi_config:
+        cs_gpio_num: 15
+        dc_gpio_num: -1
+        spi_mode: 0
+        pclk_hz: 40000000
+        trans_queue_depth: 10
+        lcd_cmd_bits: 32
+        lcd_param_bits: 8
+        flags:
+          quad_mode: true
+      lcd_panel_config:
+        reset_gpio_num: -1
+        bits_per_pixel: 16
+        rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
+        data_endian: LCD_RGB_DATA_ENDIAN_BIG
+    peripherals:
+      - spi_name: spi_display
+
+  - name: lcd_touch
+    chip: cst9217
+    type: lcd_touch
+    sub_type: i2c
+    version: 1.0.0
+    depends_on: axp2101_power_manager
+    dependencies:
+      waveshare/esp_lcd_touch_cst9217: "2.0.0"
+    config:
+      io_i2c_config:
+        control_phase_bytes: 1
+        dc_bit_offset: 0
+        lcd_cmd_bits: 8
+        lcd_param_bits: 0
+        scl_speed_hz: 400000
+        flags:
+          disable_control_phase: true
+      touch_config:
+        x_max: 480
+        y_max: 480
+        rst_gpio_num: 11
+        int_gpio_num: 5
+        levels:
+          reset: 0
+          interrupt: 0
+        flags:
+          swap_xy: true
+          mirror_x: false
+          mirror_y: true
+    peripherals:
+      - i2c_name: i2c_master
+        i2c_addr: [0xB4]  # 0x5A shifted left for Board Manager.
+
+  # The PA uses AXP2101 ALDO2. There is no GPIO enable.
+  - name: audio_dac
+    chip: es8311
+    type: audio_codec
+    version: 1.0.0
+    depends_on: axp2101_power_manager
+    config:
+      dac_enabled: true
+      sys_cfg:
+        is_master: false
+        no_mclk: false
+    peripherals:
+      - i2s_name: i2s_audio_out
+      - i2c_name: i2c_master
+        address: 0x30  # esp_codec_dev shifts this to 0x18.
+        frequency: 100000
+
+  - name: audio_adc
+    chip: es7210
+    type: audio_codec
+    version: 1.0.0
+    depends_on: axp2101_power_manager
+    config:
+      adc_enabled: true
+      sys_cfg:
+        is_master: false
+        no_mclk: false
+      adc_cfg:
+        label: [FL, FR]  # ES7210 default MIC1, MIC2.
+    peripherals:
+      - i2s_name: i2s_audio_in
+      - i2c_name: i2c_master
+        address: 0x80  # esp_codec_dev shifts this to 0x40.
+        frequency: 100000
+
+  - name: fs_sdcard
+    type: fs_fat
+    sub_type: spi
+    version: 1.0.0
+    init_skip: true
+    config:
+      mount_point: "/sdcard"
+      vfs_config:
+        format_if_mount_failed: false
+        max_files: 5
+        allocation_unit_size: 16384
+      sub_config:
+        frequency: SDMMC_FREQ_DEFAULT
+        cs_gpio_num: 6
+    peripherals:
+      - spi_name: spi_display
+
+  - name: fs_spiffs
+    type: fs_spiffs
+    version: 1.0.0
+    init_skip: true
+    config:
+      base_path: "/spiffs"
+      partition_label: "storage"
+      max_files: 2
+      format_if_mount_failed: false
+
+  # Both sensor drivers use 400 kHz. Their examples poll the I2C bus.
+  - name: imu_qmi8658
+    chip: qmi8658
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    depends_on: axp2101_power_manager
+    dependencies:
+      waveshare/qmi8658: "2.0.3"
+    config:
+      address: 0x6B
+      int1_gpio: 16
+      int2_gpio: 17
+    peripherals:
+      - name: i2c_master
+
+  - name: rtc_pcf85063a
+    chip: pcf85063a
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    depends_on: axp2101_power_manager
+    dependencies:
+      waveshare/pcf85063a: "2.1.0"
+    config:
+      address: 0x51
+      int_gpio: 18
+    peripherals:
+      - name: i2c_master
