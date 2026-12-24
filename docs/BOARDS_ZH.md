@@ -333,7 +333,9 @@ idf.py bmgr -b esp32_p4_nano
 因为默认值不会覆盖已有选择。应用负责启动网络协议栈，并为仅描述接线的自定义设备提供适配器。
 
 完整无线栈会增大固件。启用 ESP-Hosted 后，两个 PoE 配置的测试固件均超过默认的 1 MB 应用分区。
-请根据生成的固件大小设置分区，32 MB 产品的[出厂分区表](https://github.com/waveshareteam/ESP32-P4-Platform/blob/e789f22890e3cb83f1fcc25f63c64dad3373f69c/examples/factory/partitions.csv#L3-L9)为应用预留 9 MB。
+请根据生成的固件大小设置分区，普通 PoE 的[出厂分区表](https://github.com/waveshareteam/ESP32-P4-Platform/blob/e789f22890e3cb83f1fcc25f63c64dad3373f69c/examples/factory/partitions.csv#L3-L9)为应用预留 9 MB。
+DB 版的分区表偏移为 `0x9000`，直接使用上面的表会重叠 4 KB。DB 版编译测试使用
+`CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y`。需要 SPIFFS 的应用须自行提供兼容分区表。
 
 ## 来源许可证
 
