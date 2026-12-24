@@ -1,0 +1,76 @@
+name: Check ESP-IDF releases
+
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: check-esp-idf-releases
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    if: github.repository == 'waveshareteam/waveshare_boards' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      candidate: ${{ steps.release.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=$(gh api 'repos/espressif/esp-idf/releases?per_page=100' | python3 ci/scripts/idf_release.py)
+          if [[ -n "$tag" ]]; then
+            echo "Found ESP-IDF $tag"
+            prs=$(gh pr list --base main --head "ci/esp-idf-$tag" --state all --json number --jq length)
+            if [[ "$prs" == 0 ]]; then
+              echo "candidate=$tag" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "No newer stable ESP-IDF release"
+          fi
+
+  validate:
+    needs: detect
+    if: needs.detect.outputs.candidate != ''
+    uses: ./.github/workflows/ci.yml
+    with:
+      full_validation: true
+      candidate_idf: ${{ needs.detect.outputs.candidate }}
+
+  propose:
+    needs: [detect, validate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Propose the tested pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.detect.outputs.candidate }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          python3 ci/scripts/idf_release.py --apply "$TAG"
+          branch="ci/esp-idf-$TAG"
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ci/versions.json
+          git commit -m "ci: use ESP-IDF $TAG"
+          git push origin "$branch"
+          gh pr create --head "$branch" --base main --title "ci: use ESP-IDF $TAG" \
+            --body "Update to [ESP-IDF $TAG](https://github.com/espressif/esp-idf/releases/tag/$TAG). [Full board validation]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) passed on $GITHUB_SHA with this pin. No hardware tests were run."

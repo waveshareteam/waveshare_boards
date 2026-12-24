@@ -15,6 +15,8 @@ import sys
 
 import yaml
 
+import idf_release
+
 ROOT = Path(__file__).resolve().parents[2]
 EXCLUDED = {"ci", "scripts", "docs", "firmware", "examples", "build",
             "managed_components", "components", "third_party", "libraries", "dist"}
@@ -201,18 +203,12 @@ def registry_versions(root):
 
 def matrix(root, boards, versions):
     config = json.loads((root / "ci/versions.json").read_text(encoding="utf-8"))
-    # Targets an IDF version cannot build, such as a chip it does not know yet.
-    unsupported = config.get("unsupported_targets", {})
-    cells = []
-    for board in boards:
-        for idf in config["idf"]:
-            if board["target"] in unsupported.get(idf, ()):
-                continue
-            for version in versions:
-                cells.append(dict(board=board["board"], target=board["target"],
-                                  idf=idf, bmgr=version,
-                                  component_manager=config["component_manager"][idf],
-                                  bmgr_assist=config["bmgr_assist"]))
+    idf_release.version(config["idf"])
+    cells = [dict(board=board["board"], target=board["target"],
+                  idf=config["idf"], bmgr=version,
+                  component_manager=config["component_manager"],
+                  bmgr_assist=config["bmgr_assist"])
+             for board in boards for version in versions]
     return {"include": cells}
 
 
