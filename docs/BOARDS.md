@@ -344,9 +344,24 @@ The [S3 revision probe](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1
 Display and touch share a reset dependency so the first probe follows reset and
 the second consumer reuses the initialized state.
 
-The C6 display and SD card use separate pin assignments on SPI2. Release every
-reference to one before starting the other. S3 uses independent single-line SDMMC.
-Align display updates to 2 × 2 pixel boundaries in the application.
+#### C6 1.8 microSD and display bus
+
+Both C6 1.8 revisions use one `spi_display` peripheral according to the
+[updated SD-CARD wiring](https://files.waveshare.net/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-schematic.pdf.pdf). SPI2 uses GPIO0 for SCK, GPIO1 for MOSI and
+GPIO2 for MISO. The display also uses GPIO3/4 for QSPI. The display and SD
+chip selects are GPIO5 and GPIO6. Both start high before any SPI traffic.
+
+With a card installed at power-up, follow the [ESP-IDF shared bus startup sequence](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/sdspi_share.html).
+Mount the card before sending any display commands or other SPI traffic.
+
+```c
+ESP_ERROR_CHECK(esp_board_manager_init_device_by_name("fs_sdcard"));
+ESP_ERROR_CHECK(esp_board_manager_init_device_by_name("display_lcd"));
+```
+
+Applications without a card can initialize the display directly. `fs_sdcard`
+remains opt-in and a failed mount does not format the card. S3 1.8 continues to
+use independent single-line SDMMC. Align display updates to 2 × 2 pixels in the application.
 
 ### Other touch products
 

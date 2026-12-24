@@ -291,8 +291,22 @@ PSRAM、显示颜色、触摸坐标、音频或 SD 实机功能已经验证，�
 [S3 版型识别例程](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.8/blob/01fd3200370a4417b257e8a4c185a04ef931342a/examples/esp-idf/90_axp2101_pmu/components/board_variant/board_variant.c#L19-L118) 保持 P7 高电平，P0/P1/P2 拉低 20 ms 后释放，等待 150 ms。
 显示与触摸引用同一复位设备，首次探测前复位，第二个使用者复用已初始化的状态。
 
-C6 的显示与 SD 卡使用同一 SPI2 主机的不同引脚。先释放一个设备的全部引用，再初始化另一个。
-S3 使用独立单线 SDMMC。显示刷新区域按原软件在应用层进行 2 × 2 对齐。
+#### C6 1.8 的 microSD 和显示总线
+
+C6 1.8 的两个版本都按[更新后的 SD-CARD 接线](https://files.waveshare.net/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-schematic.pdf.pdf)使用同一个 `spi_display` 外设。
+SPI2 的 SCK、MOSI 和 MISO 分别为 GPIO0、GPIO1 和 GPIO2。显示另用 GPIO3/4 传输 QSPI 数据。
+显示片选为 GPIO5，SD 片选为 GPIO6。板包在首次通信前将两个片选都置高。
+
+插卡上电且应用需要读卡时，请按 [ESP-IDF 的共享总线启动顺序](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/sdspi_share.html)
+先挂载 SD 卡，再初始化显示。下面的调用放在应用初始化其他 SPI 设备之前。
+
+```c
+ESP_ERROR_CHECK(esp_board_manager_init_device_by_name("fs_sdcard"));
+ESP_ERROR_CHECK(esp_board_manager_init_device_by_name("display_lcd"));
+```
+
+无卡应用可直接初始化显示。`fs_sdcard` 保持按需挂载，挂载失败不会自动格式化。
+S3 1.8 仍使用独立单线 SDMMC。两款主控的显示刷新区域均由应用进行 2 × 2 对齐。
 
 ### 其他触控产品
 

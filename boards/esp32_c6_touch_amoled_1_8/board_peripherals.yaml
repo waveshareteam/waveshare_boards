@@ -11,10 +11,11 @@ peripherals:
       glitch_count: 7
       intr_priority: 0
 
+  # Both hardware revisions share CLK/D0/D1 with the microSD slot.
   - name: spi_display
     type: spi
     role: master
-    init_skip: true  # Claim SPI2 only while the display is in use.
+    init_skip: true  # The first display or SD user acquires SPI2.
     config:
       spi_bus_config:
         spi_port: SPI2_HOST
@@ -24,19 +25,6 @@ peripherals:
         quadwp_io_num: 3
         quadhd_io_num: 4
         max_transfer_sz: 329728  # 368 x 448 RGB565 pixels
-
-  # The SD slot and LCD use different pins on the same SPI host.
-  - name: spi_sdcard
-    type: spi
-    role: master
-    init_skip: true
-    config:
-      spi_bus_config:
-        spi_port: SPI2_HOST
-        sclk_io_num: 11
-        mosi_io_num: 10
-        miso_io_num: 18
-        max_transfer_sz: 4000
 
   - name: i2s_audio_out
     type: i2s

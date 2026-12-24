@@ -137,4 +137,4 @@ devices:
         frequency: SDMMC_FREQ_DEFAULT
         cs_gpio_num: 6
     peripherals:
-      - spi_name: spi_sdcard  # Release display_lcd before mounting the card.
+      - spi_name: spi_display
