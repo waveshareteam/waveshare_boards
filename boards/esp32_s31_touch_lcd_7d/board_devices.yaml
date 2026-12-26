@@ -1,0 +1,263 @@
+devices:
+  - name: io_expander_ch32v003
+    chip: ch32v003
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    config:
+      address: 0x24
+      frequency: 400000
+    peripherals:
+      - name: i2c_master
+
+  - name: lcd_reset
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    depends_on: [io_expander_ch32v003]
+
+  - name: touch_reset
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    depends_on: [io_expander_ch32v003]
+
+  - name: lcd_brightness
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    depends_on: [io_expander_ch32v003]
+
+  - name: sdcard_power
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    depends_on: [io_expander_ch32v003]
+
+  - name: camera_power
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    depends_on: [io_expander_ch32v003]
+
+  - name: display_lcd
+    chip: generic_rgb
+    type: display_lcd
+    sub_type: rgb
+    version: 1.0.0
+    init_skip: true
+    depends_on: [lcd_reset]
+    config:
+      swap_xy: false
+      mirror_y: false
+      mirror_x: false
+      invert_color: false
+      need_reset: true
+      bits_per_pixel: 16
+      rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
+      data_endian: LCD_RGB_DATA_ENDIAN_BIG
+      rgb_panel_config:
+        clk_src: LCD_CLK_SRC_PLL160M
+        data_width: 16
+        in_color_format: LCD_COLOR_FMT_RGB565
+        out_color_format: LCD_COLOR_FMT_RGB565
+        num_fbs: 2
+        bounce_buffer_size_px: 0
+        dma_burst_size: 64
+        hsync_gpio_num: 44
+        vsync_gpio_num: 45
+        de_gpio_num: 43
+        pclk_gpio_num: 40
+        disp_gpio_num: -1
+        data_gpio_nums: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 33, 34, 35, 36]
+        timings:
+          pclk_hz: 35000000
+          h_res: 1024
+          v_res: 600
+          hsync_pulse_width: 24
+          hsync_back_porch: 136
+          hsync_front_porch: 160
+          vsync_pulse_width: 2
+          vsync_back_porch: 21
+          vsync_front_porch: 12
+          flags:
+            pclk_active_neg: true
+        flags:
+          fb_in_psram: true
+
+  - name: lcd_touch
+    chip: gt911
+    type: lcd_touch
+    sub_type: i2c
+    version: default
+    init_skip: true
+    depends_on: [touch_reset]
+    dependencies:
+      espressif/esp_lcd_touch_gt911: "*"
+    config:
+      io_i2c_config:
+        lcd_cmd_bits: 16
+        scl_speed_hz: 400000
+      touch_config:
+        x_max: 1024
+        y_max: 600
+        rst_gpio_num: -1
+        int_gpio_num: 2
+        levels:
+          reset: 0
+          interrupt: 0
+        flags:
+          swap_xy: false
+          mirror_x: false
+          mirror_y: false
+    peripherals:
+      - i2c_name: i2c_master
+        i2c_addr: [0xba, 0x28]
+
+  # The two logical devices share one ES8389. EXIO6 controls the PA separately.
+  - name: audio_dac
+    chip: es8389
+    type: audio_codec
+    init_skip: true
+    config:
+      adc_enabled: false
+      dac_enabled: true
+      sys_cfg:
+        no_mclk: true
+      dac_cfg:
+        ref_enable: false
+    peripherals:
+      - i2s_name: i2s_audio_out
+        clk_src: I2S_CLK_SRC_XTAL
+      - i2c_name: i2c_master
+        address: 0x20
+        frequency: 10000
+
+  - name: audio_adc
+    chip: es8389
+    type: audio_codec
+    init_skip: true
+    config:
+      adc_enabled: true
+      dac_enabled: false
+      sys_cfg:
+        no_mclk: true
+      adc_cfg:
+        digital_mic: false
+        label: [FL, FR]
+    peripherals:
+      - i2s_name: i2s_audio_in
+        clk_src: I2S_CLK_SRC_XTAL
+      - i2c_name: i2c_master
+        address: 0x20
+        frequency: 10000
+
+  - name: fs_sdcard
+    type: fs_fat
+    sub_type: sdmmc
+    version: default
+    init_skip: true
+    depends_on: [sdcard_power]
+    config:
+      mount_point: "/sdcard"
+      vfs_config:
+        format_if_mount_failed: false
+        max_files: 5
+        allocation_unit_size: 16384
+      sub_config:
+        slot: SDMMC_HOST_SLOT_0
+        frequency: SDMMC_FREQ_HIGHSPEED
+        bus_width: 4
+        slot_flags: SDMMC_SLOT_FLAG_INTERNAL_PULLUP
+        pins:
+          clk: 24
+          cmd: 25
+          d0: 20
+          d1: 21
+          d2: 22
+          d3: 23
+          cd: -1
+          wp: -1
+
+  - name: rtc_pcf85063
+    chip: pcf85063atl
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    config:
+      address: 0x51
+      frequency: 400000
+      int_gpio: 3
+    peripherals:
+      - name: i2c_master
+
+  - name: imu_qmi8658
+    chip: qmi8658
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    config:
+      address: 0x6b
+      frequency: 400000
+      int_gpio: 60
+    peripherals:
+      - name: i2c_master
+
+  - name: battery_bq27220
+    chip: bq27220
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    config:
+      address: 0x55
+      frequency: 400000
+    peripherals:
+      - name: i2c_master
+
+  - name: canfd
+    chip: esp32s31_twai
+    type: custom
+    version: 1.0.0
+    init_skip: true
+    config:
+      tx_gpio: 4
+      rx_gpio: 5
+      arbitration_bitrate: 500000
+      data_bitrate: 2000000
+
+  - name: camera
+    type: camera
+    sub_type: dvp
+    version: default
+    init_skip: true
+    depends_on: [camera_power]
+    config:
+      dvp_config:
+        reset_io: -1
+        pwdn_io: -1
+        vsync_io: 56
+        data_width: CAM_CTLR_DATA_WIDTH_8
+        de_io: 57
+        pclk_io: 54
+        xclk_io: 55
+        xclk_freq: 20000000
+        data_io:
+          data_io_0: 46
+          data_io_1: 47
+          data_io_2: 48
+          data_io_3: 49
+          data_io_4: 50
+          data_io_5: 51
+          data_io_6: 52
+          data_io_7: 53
+          data_io_8: -1
+          data_io_9: -1
+          data_io_10: -1
+          data_io_11: -1
+          data_io_12: -1
+          data_io_13: -1
+          data_io_14: -1
+          data_io_15: -1
+    peripherals:
+      - i2c_name: i2c_master
+        frequency: 10000

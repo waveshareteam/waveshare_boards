@@ -176,6 +176,18 @@ Touch AMOLED 板卡 · [1.8](boards/esp32_c6_touch_amoled_1_8/) · [2.16](boards
       <a href="boards/esp32_s31_touch_lcd_4_3c/">板卡定义</a> · <a href="https://docs.waveshare.com/ESP32-S31-Touch-LCD-4.3C">产品文档</a>
     </td>
   </tr>
+  <tr>
+    <td align="center" valign="middle" width="180">
+      <a href="docs/BOARDS_ZH.md#s31-touch-lcd-7c-与-7d">
+        <img src="https://raw.githubusercontent.com/waveshareteam/ESP32-S3-Touch-LCD-7C/f449aaf9428ee580a15ea7f6887808b38c9575f7/assets/produce-01.webp" alt="ESP32-S3-Touch-LCD-7C 外观参考图" width="160">
+      </a>
+    </td>
+    <td valign="middle" width="600">
+      <p><strong>ESP32-S31-Touch-LCD-7C</strong> · <a href="boards/esp32_s31_touch_lcd_7c/">800 × 480</a></p>
+      <p><strong>ESP32-S31-Touch-LCD-7D</strong> · <a href="boards/esp32_s31_touch_lcd_7d/">1024 × 600</a></p>
+      <a href="docs/BOARDS_ZH.md#s31-touch-lcd-7c-与-7d">板卡说明</a> · 外观参考图来自 ESP32-S3-Touch-LCD-7C
+    </td>
+  </tr>
 </table>
 
 部分板卡可通过 `-a` 选择[屏幕配置](#屏幕配置)。
@@ -213,6 +225,8 @@ Touch AMOLED 板卡 · [1.8](boards/esp32_c6_touch_amoled_1_8/) · [2.16](boards
 | [`esp32_p4_wifi6_touch_lcd_x`](boards/esp32_p4_wifi6_touch_lcd_x/) | ESP32-P4 | `audio_dac`, `audio_adc`, `fs_spiffs`, `fs_sdcard`, `display_lcd`, `lcd_touch`, `lcd_brightness`, `camera` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `ldo_mipi`, `dsi_display`, `ledc_backlight` |
 | [`esp32_p4_wifi6_touch_lcd_xc`](boards/esp32_p4_wifi6_touch_lcd_xc/) | ESP32-P4 | `audio_dac`, `audio_adc`, `fs_spiffs`, `sdcard_power_ctrl`, `fs_sdcard`, `display_lcd`, `lcd_touch`, `backlight_power_ctrl`, `lcd_brightness`, `camera` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `gpio_pa_control`, `gpio_sd_power`, `ldo_mipi`, `dsi_display`, `ledc_backlight`, `gpio_backlight_control` |
 | [`esp32_s31_touch_lcd_4_3c`](boards/esp32_s31_touch_lcd_4_3c/) | ESP32-S31 | `display_lcd`, `lcd_touch`, `lcd_brightness`, `sdcard_power_ctrl`, `fs_sdcard`, `audio_dac`, `audio_adc`, `rtc_pcf85063`, `imu_qmi8658`, `bat_bq27220`, `canfd` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `ledc_backlight`, `gpio_sd_power`, `gpio_power_amp`, `uart_rs485` |
+| [`esp32_s31_touch_lcd_7c`](boards/esp32_s31_touch_lcd_7c/) | ESP32-S31 | `io_expander_ch32v003`, `lcd_reset`, `touch_reset`, `lcd_brightness`, `sdcard_power`, `camera_power`, `display_lcd`, `lcd_touch`, `audio_dac`, `audio_adc`, `fs_sdcard`, `rtc_pcf85063`, `imu_qmi8658`, `battery_bq27220`, `canfd`, `camera` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `uart_rs485` |
+| [`esp32_s31_touch_lcd_7d`](boards/esp32_s31_touch_lcd_7d/) | ESP32-S31 | `io_expander_ch32v003`, `lcd_reset`, `touch_reset`, `lcd_brightness`, `sdcard_power`, `camera_power`, `display_lcd`, `lcd_touch`, `audio_dac`, `audio_adc`, `fs_sdcard`, `rtc_pcf85063`, `imu_qmi8658`, `battery_bq27220`, `canfd`, `camera` | `i2c_master`, `i2s_audio_out`, `i2s_audio_in`, `uart_rs485` |
 | [`esp32_s3_lr1121_epaper_2_13`](boards/esp32_s3_lr1121_epaper_2_13/) | ESP32-S3 | `status_led`, `epaper_power_ctrl`, `epaper_ssd16xx`, `rtc_pcf85063a`, `bat_axp2602`, `radio_lr1121` | `i2c_master`, `spi_shared`, `gpio_boot`, `gpio_epaper_power` |
 | [`esp32_s3_lr1121_epaper_2_9`](boards/esp32_s3_lr1121_epaper_2_9/) | ESP32-S3 | `status_led`, `epaper_power_ctrl`, `epaper_ssd16xx`, `rtc_pcf85063a`, `bat_axp2602`, `radio_lr1121` | `i2c_master`, `spi_shared`, `gpio_boot`, `gpio_epaper_power` |
 | [`esp32_s3_lr1121_oled_1_54_xf`](boards/esp32_s3_lr1121_oled_1_54_xf/) | ESP32-S3 | `button_boot`, `button_power`, `button_menu`, `button_ptt`, `button_rtc_irq`, `radio`, `oled`, `rtc`, `battery`, `audio`, `sdcard` | `i2c_main`, `spi_radio`, `gpio_boot`, `gpio_power`, `gpio_menu`, `gpio_ptt`, `gpio_rtc_irq`, `gpio_amplifier`, `gpio_radio_cs`, `gpio_radio_irq`, `gpio_radio_reset`, `gpio_radio_busy`, `i2s_speaker`, `i2s_microphone` |
@@ -241,6 +255,9 @@ LR1121 ePaper 2.13 配置的自定义设备需要应用侧适配代码，详见
 
 LR1121 ePaper 2.9 配置包含电子纸、无线、RTC、电量计和状态灯定义，
 自定义设备需要应用侧适配代码，详见[支持范围](docs/BOARDS_ZH.md#lr1121-epaper-29-定义范围)。
+
+ESP32-S31-Touch-LCD-7C 和 7D 分别使用独立的 `esp32s31` 板卡配置，所有设备都需显式初始化。
+详见[屏幕时序和初始化步骤](docs/BOARDS_ZH.md#s31-touch-lcd-7c-与-7d)。
 
 ESP32-S31-Touch-LCD-4.3C 使用 `esp32s31` 目标，不能套用下方 ESP32-S3 的快速开始命令。
 其工具链要求和设备初始化见[板卡说明](docs/BOARDS_ZH.md#s31-touch-lcd-43c-定义范围)。
