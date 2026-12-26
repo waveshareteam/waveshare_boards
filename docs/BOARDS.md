@@ -34,6 +34,8 @@ boards/
   esp32_p4_wifi6_touch_lcd_x/
   esp32_p4_wifi6_touch_lcd_xc/
   esp32_s31_touch_lcd_4_3c/
+  esp32_s31_touch_lcd_7c/
+  esp32_s31_touch_lcd_7d/
   esp32_s3_lr1121_epaper_2_13/
   esp32_s3_lr1121_epaper_2_9/
   esp32_s3_lr1121_oled_1_54_xf/
@@ -108,6 +110,51 @@ default partition table at `0x8000`. The partition table is left to the applicat
 
 The README uses the product image stored at
 [`docs/images/esp32-p4-knob-touch-amoled-1.75.jpg`](images/esp32-p4-knob-touch-amoled-1.75.jpg).
+
+## S31 Touch LCD 7C and 7D
+
+Both boards target `esp32s31`. In the ESP-IDF application directory, run
+`idf.py bmgr -b <board>` with the board name matching the installed panel.
+This selects both the RGB timings and the GT911 touch range.
+
+| Board | Resolution | PCLK | Horizontal pulse / back porch / front porch | Vertical pulse / back porch / front porch |
+| --- | --- | --- | --- | --- |
+| [`esp32_s31_touch_lcd_7c`](../boards/esp32_s31_touch_lcd_7c/) | 800 × 480 | 18 MHz | 80 / 80 / 120 | 8 / 8 / 16 |
+| [`esp32_s31_touch_lcd_7d`](../boards/esp32_s31_touch_lcd_7d/) | 1024 × 600 | 35 MHz | 24 / 136 / 160 | 2 / 21 / 12 |
+
+Both panels use RGB565, a falling pixel clock edge and two frame buffers in
+PSRAM. Enable PSRAM in the application. GT911 coordinates use no axis swap or
+mirroring. Pin assignments and timings follow `board_config/src/pin_config.h`
+in the 7X examples. The `12_touch` example's `waveshare_7x_board.c` shows how
+to handle reset, backlight and power.
+
+Every device has `init_skip: true`. To bring up the display and touch panel,
+follow these steps in the application.
+
+1. Before `esp_board_manager_init()`, use `esp_board_device_set_ops()` to register
+   operations for the CH32V003, `lcd_reset`, `touch_reset` and `lcd_brightness`.
+   The pack does not include these custom drivers.
+2. Call `esp_board_manager_init()`, then use `esp_board_manager_init_device_by_name()`
+   to initialize `io_expander_ch32v003`, `display_lcd`, `lcd_touch` and
+   `lcd_brightness` in that order.
+
+The CH32V003 (I2C0, SDA 0, SCL 1, 7-bit address `0x24`) controls LCD reset on
+EXIO2 and touch reset on EXIO3. Hold GPIO2 low during touch reset, then release
+it for interrupts. GT911 uses 7-bit addresses `0x5D` or `0x14`, encoded as
+`0xBA` and `0x28` in YAML. The pack's `setup_device.c` creates the GT911 driver
+using the address probed by Board Manager. Applications can override the default
+by defining `lcd_touch_factory_entry_t`. The backlight is active low. PWM 255
+turns it off and PWM 0 gives full brightness.
+
+Provide `sdcard_power` (EXIO5, active low) before mounting the 4-bit SDMMC card
+and `camera_power` (keep EXIO4 as a high-impedance input) before starting the
+DVP camera. ES8389 playback and capture share I2S0. EXIO6 separately controls the
+amplifier. PCF85063ATL, QMI8658, BQ27220 and CAN-FD need application adapters.
+RS485 uses UART1 in half-duplex mode.
+
+On each board, display full-screen color bars and check for clipping or shifts.
+Trace all four corners and edges to check touch alignment, then raise the
+backlight from 0% to 100% and check that it goes from off to full brightness.
 
 ## S31 Touch LCD 4.3C definition scope
 

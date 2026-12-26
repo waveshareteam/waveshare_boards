@@ -1,0 +1,5 @@
+board: esp32_s31_touch_lcd_7d
+chip: esp32s31
+version: 1.0.0
+description: "Waveshare ESP32-S31-Touch-LCD-7D"
+manufacturer: "Waveshare"

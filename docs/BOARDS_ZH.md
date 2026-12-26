@@ -34,6 +34,8 @@ boards/
   esp32_p4_wifi6_touch_lcd_x/
   esp32_p4_wifi6_touch_lcd_xc/
   esp32_s31_touch_lcd_4_3c/
+  esp32_s31_touch_lcd_7c/
+  esp32_s31_touch_lcd_7d/
   esp32_s3_lr1121_epaper_2_13/
   esp32_s3_lr1121_epaper_2_9/
   esp32_s3_lr1121_oled_1_54_xf/
@@ -97,6 +99,41 @@ CST9217 配置为 `0xB4`。
 
 README 使用本仓库中的产品图
 [`docs/images/esp32-p4-knob-touch-amoled-1.75.jpg`](images/esp32-p4-knob-touch-amoled-1.75.jpg)。
+
+## S31 Touch LCD 7C 与 7D
+
+两款板均使用 `esp32s31`。在 ESP-IDF 应用目录运行 `idf.py bmgr -b <板卡名>`，
+按实际屏幕选择下表中的板卡。选板会同时设置 RGB 时序和 GT911 触摸范围。
+
+| 板卡名 | 分辨率 | PCLK | 水平脉宽 / 后肩 / 前肩 | 垂直脉宽 / 后肩 / 前肩 |
+| --- | --- | --- | --- | --- |
+| [`esp32_s31_touch_lcd_7c`](../boards/esp32_s31_touch_lcd_7c/) | 800 × 480 | 18 MHz | 80 / 80 / 120 | 8 / 8 / 16 |
+| [`esp32_s31_touch_lcd_7d`](../boards/esp32_s31_touch_lcd_7d/) | 1024 × 600 | 35 MHz | 24 / 136 / 160 | 2 / 21 / 12 |
+
+两款屏均为 RGB565，使用下降沿像素时钟和两个 PSRAM 帧缓冲，应用需启用 PSRAM。
+GT911 不交换坐标轴、不镜像。时序和接线参考配套 7X 示例的 `board_config/src/pin_config.h`，
+复位、背光和电源控制参考 `12_touch` 示例中的 `waveshare_7x_board.c`。
+
+所有设备均设置 `init_skip: true`。要启用显示和触摸，应用需要执行以下步骤。
+
+1. 在 `esp_board_manager_init()` 前，用 `esp_board_device_set_ops()` 为 CH32V003、
+   `lcd_reset`、`touch_reset` 和 `lcd_brightness` 注册操作。板包不含这些自定义驱动。
+2. 调用 `esp_board_manager_init()`，然后用 `esp_board_manager_init_device_by_name()`
+   依次初始化 `io_expander_ch32v003`、`display_lcd`、`lcd_touch` 和 `lcd_brightness`。
+
+CH32V003（I2C0，SDA 0、SCL 1，7 位地址 `0x24`）通过 EXIO2 复位屏幕，通过 EXIO3 复位触摸。
+触摸复位时拉低 GPIO2，随后释放该引脚用于中断。GT911 的 7 位地址为 `0x5D` 或 `0x14`，
+YAML 使用 `0xBA` 和 `0x28`。板包的 `setup_device.c` 使用 Board Manager 探测到的地址
+创建 GT911 驱动。应用可自行实现 `lcd_touch_factory_entry_t` 来覆盖此默认入口。
+背光低电平有效，亮度 0% 对应 PWM 255，100% 对应 PWM 0。
+
+使用其他设备时，应用需为 `sdcard_power`（EXIO5，低电平使能）和 `camera_power`
+（EXIO4 保持高阻输入）提供控制逻辑，再初始化四线 SDMMC 或 DVP 摄像头。
+ES8389 录放音共用 I2S0，功放由 EXIO6 单独控制。PCF85063ATL、QMI8658、BQ27220
+和 CAN-FD 需要应用提供适配器。RS485 使用 UART1 半双工模式。
+
+实机验证时，分别显示全屏色条，确认画面没有裁切或偏移。沿四角和边缘划线，
+确认轨迹与触点重合，再从 0% 调到 100%，确认背光由灭到亮。
 
 ## S31 Touch LCD 4.3C 定义范围
 
